@@ -344,12 +344,12 @@
           </div>
           <div class="flex items-center gap-4 sm:gap-6">
             <div>
-              <div class="text-[11px] font-medium text-[#6E7787] uppercase tracking-wider">Rolling Pace</div>
-              <div id="cmdPace3Wk" class="font-display num text-base font-bold text-[#E6E9EF] mt-0.5">-- kg/wk</div>
+              <div id="heroPaceTitle" class="text-[11px] font-medium text-[#6E7787] uppercase tracking-wider">Phase Pace</div>
+              <div id="cmdPace3Wk" class="font-display num text-base font-bold text-[#E6E9EF] mt-0.5">--</div>
             </div>
             <div class="w-px h-8 bg-white/[0.08]"></div>
             <div>
-              <div class="text-[11px] font-medium text-[#6E7787] uppercase tracking-wider">Phase Net Δ</div>
+              <div id="heroNetTitle" class="text-[11px] font-medium text-[#6E7787] uppercase tracking-wider">Phase Total</div>
               <div id="heroPhaseNet" class="font-display num text-base font-bold mt-0.5" style="color: var(--accent);">-- kg</div>
             </div>
           </div>
@@ -359,7 +359,7 @@
         <div id="cmdActionBox" class="rounded-[20px] p-4 transition-colors duration-300" style="background: var(--surface-2);">
           <div class="flex items-center justify-between gap-2">
             <span id="cmdAssessment" class="font-display text-[11.5px] font-bold uppercase tracking-wider">Optimal Pace</span>
-            <span id="cmdPaceLabel" class="text-[11.5px] text-[#9AA3B2]">3-wk rolling</span>
+            <span id="cmdPaceLabel" class="text-[11.5px] text-[#9AA3B2]">Phase trend</span>
           </div>
           <div id="cmdActionText" class="font-display text-xl font-extrabold tracking-tight text-[#E6E9EF] mt-1">MAINTAIN INTAKE</div>
           <div id="cmdActionSub" class="text-[12.5px] text-[#9AA3B2] mt-1"></div>
@@ -370,7 +370,7 @@
       <div class="m3-card space-y-4">
         <div class="flex flex-wrap items-center justify-between gap-2">
           <h2 class="font-display text-base font-bold text-[#E6E9EF]">Daily Targets</h2>
-          <span id="cmdTdeeBadge" class="m3-chip chip-tonal num">Est. TDEE: -- kcal</span>
+          <button type="button" onclick="switchTab('analytics')" id="cmdTdeeBadge" class="m3-chip chip-tonal hover:bg-[#2C313C] hover:text-[#E6E9EF] num cursor-pointer" title="View Metabolism in Analytics">Est. Burn: -- kcal</button>
         </div>
 
         <!-- Cut Intensity Selector (Visible only in CUT mode) -->
@@ -420,6 +420,7 @@
           <span id="fibreHydrationLabel">Fibre --g · Water --L</span>
           <span id="cmdStrictRange"></span>
         </div>
+        <div id="cmdPhaseIntakeSync" class="hidden rounded-[14px] px-3.5 py-2 bg-[#22262F] flex flex-wrap items-center justify-between gap-2 text-xs num"></div>
       </div>
 
       <!-- MILESTONE ROADMAP CARD -->
@@ -500,7 +501,7 @@
           <div class="seg-track">
             <button type="button" data-dr="30" onclick="setDailyRange('30')" class="dr-btn seg-btn !py-1 !px-3 !text-xs">30d</button>
             <button type="button" data-dr="90" onclick="setDailyRange('90')" class="dr-btn seg-btn !py-1 !px-3 !text-xs">90d</button>
-            <button type="button" data-dr="phase" onclick="setDailyRange('phase')" class="dr-btn seg-btn !py-1 !px-3 !text-xs">Phase</button>
+            <button id="dailyRangePhaseBtn" type="button" data-dr="phase" onclick="setDailyRange('phase')" class="dr-btn seg-btn !py-1 !px-3 !text-xs">Phase</button>
             <button type="button" data-dr="all" onclick="setDailyRange('all')" class="dr-btn seg-btn active !py-1 !px-3 !text-xs">All</button>
           </div>
         </div>
@@ -521,7 +522,7 @@
         <!-- Scrollable Filter Chips -->
         <div class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1" id="dailyFilterChips">
           <button type="button" data-df="all" onclick="setDailyFilter('all')" class="df-chip m3-chip chip-accent">All</button>
-          <button type="button" data-df="active" onclick="setDailyFilter('active')" class="df-chip m3-chip chip-tonal">Active Phase</button>
+          <button id="dailyFilterActiveBtn" type="button" data-df="active" onclick="setDailyFilter('active')" class="df-chip m3-chip chip-tonal">Active Phase</button>
           <button type="button" data-df="bulk" onclick="setDailyFilter('bulk')" class="df-chip m3-chip chip-tonal">Bulk</button>
           <button type="button" data-df="pre" onclick="setDailyFilter('pre')" class="df-chip m3-chip chip-tonal">Pre-Bulk</button>
           <button type="button" data-df="no-weight" onclick="setDailyFilter('no-weight')" class="df-chip m3-chip chip-tonal">Missing Weight</button>
@@ -535,8 +536,8 @@
                 <th class="sticky-col">Date</th>
                 <th>Day</th>
                 <th>Weight</th>
-                <th>EMA 7d</th>
-                <th>Δ Day</th>
+                <th>7d Avg</th>
+                <th>Day Chg</th>
                 <th>Calories</th>
                 <th>Carbs</th>
                 <th>Protein</th>
@@ -554,10 +555,28 @@
 
     <!-- ==================== TAB 3: WEEKLY ==================== -->
     <section id="tab-weekly" class="tab-pane space-y-5">
+      <!-- Phase Context & Scope Strip -->
+      <div class="flex flex-wrap items-center justify-between gap-2.5">
+        <div class="flex flex-wrap items-center gap-2">
+          <span id="weeklyPhasePill" class="m3-chip chip-accent font-display">BULK</span>
+          <span id="weeklyPhaseRange" class="text-xs text-[#9AA3B2] num"></span>
+          <button id="weeklyAnchorWarnBtn" type="button" onclick="openSettingsModal()" class="hidden m3-chip chip-amber !py-1 !text-[11px] hover:opacity-90">
+            Set Start Date
+          </button>
+        </div>
+        <div class="seg-track">
+          <button type="button" data-ws="phase" onclick="setWeeklyScope('phase')" class="ws-btn seg-btn active !py-1 !px-3 !text-xs">This Phase</button>
+          <button type="button" data-ws="all" onclick="setWeeklyScope('all')" class="ws-btn seg-btn !py-1 !px-3 !text-xs">All Time</button>
+        </div>
+      </div>
+
       <!-- Single Calm Trends Card with 2-Way Toggle -->
       <div class="m3-card space-y-4">
         <div class="flex flex-wrap items-center justify-between gap-3">
-          <h2 id="weeklyChartTitle" class="font-display text-base font-bold text-[#E6E9EF]">Weekly Avg Weight vs Daily Calories</h2>
+          <div>
+            <h2 id="weeklyChartTitle" class="font-display text-base font-bold text-[#E6E9EF]">Weekly Avg Weight vs Daily Calories</h2>
+            <p id="weeklyChartSub" class="text-xs text-[#9AA3B2] mt-0.5"></p>
+          </div>
           <div class="seg-track">
             <button type="button" data-wc="wc" onclick="setWeeklyChartView('wc')" class="wc-btn seg-btn active !py-1.5 !px-3 !text-xs">Weight vs kcal</button>
             <button type="button" data-wc="macros" onclick="setWeeklyChartView('macros')" class="wc-btn seg-btn !py-1.5 !px-3 !text-xs">Macros</button>
@@ -568,24 +587,40 @@
         </div>
       </div>
 
-      <!-- Bulk Insights Card with 2-Way Toggle -->
+      <!-- Adaptive Phase Insights Card -->
       <div class="m3-card space-y-4">
         <div class="flex flex-wrap items-center justify-between gap-3">
-          <h2 class="font-display text-base font-bold text-[#E6E9EF]">Bulk Insights</h2>
+          <div>
+            <h2 id="weeklyInsightsTitle" class="font-display text-base font-bold text-[#E6E9EF]">Phase Insights</h2>
+            <p id="weeklyInsightsSub" class="text-xs text-[#9AA3B2] mt-0.5"></p>
+          </div>
           <div class="seg-track">
-            <button type="button" data-wi="cmp" onclick="setWeeklyInsightView('cmp')" class="wi-btn seg-btn active !py-1.5 !px-3 !text-xs">Pre-Bulk vs Bulk</button>
+            <button type="button" data-wi="target" onclick="setWeeklyInsightView('target')" class="wi-btn seg-btn active !py-1.5 !px-3 !text-xs">vs Target</button>
+            <button id="wiCompareBtn" type="button" data-wi="cmp" onclick="setWeeklyInsightView('cmp')" class="wi-btn seg-btn !py-1.5 !px-3 !text-xs">vs Prior</button>
             <button type="button" data-wi="status" onclick="setWeeklyInsightView('status')" class="wi-btn seg-btn !py-1.5 !px-3 !text-xs">Week Status</button>
           </div>
         </div>
-        <div id="weeklyInsightCmp" class="tbl-wrap">
+        <div id="weeklyInsightTarget" class="tbl-wrap">
           <table class="m3-table">
             <thead>
               <tr>
                 <th>Metric</th>
-                <th>Pre-Bulk</th>
-                <th>Complete Bulk</th>
+                <th id="wiTargetColHdr">Target</th>
+                <th>Actual</th>
+                <th>Diff</th>
+              </tr>
+            </thead>
+            <tbody id="targetVsActualBody" class="num"></tbody>
+          </table>
+        </div>
+        <div id="weeklyInsightCmp" class="hidden tbl-wrap">
+          <table class="m3-table">
+            <thead>
+              <tr>
+                <th>Metric</th>
+                <th id="wiCmpPriorHdr">Prior</th>
+                <th id="wiCmpCurrHdr">Current</th>
                 <th>Change</th>
-                <th>Takeaway</th>
               </tr>
             </thead>
             <tbody id="preVsBulkBody" class="num"></tbody>
@@ -598,7 +633,7 @@
       <div class="m3-card space-y-4">
         <div class="flex flex-wrap items-center justify-between gap-2">
           <h2 class="font-display text-base font-bold text-[#E6E9EF]">Weekly Summary (Sun–Sat)</h2>
-          <span class="text-xs text-[#9AA3B2]">Avg Daily kcal = Weekly Total ÷ 7</span>
+          <span id="weeklySummarySub" class="text-xs text-[#9AA3B2]">Avg of logged days · 5+ weigh-ins = valid week</span>
         </div>
         <div class="tbl-wrap max-h-[460px]">
           <table class="m3-table">
@@ -607,9 +642,9 @@
                 <th class="sticky-col">Week Start</th>
                 <th>Days</th>
                 <th>Avg Wt</th>
-                <th>Wk Gain</th>
-                <th>Bulk Gain</th>
-                <th>4-Wk Avg</th>
+                <th id="wkColChange">Wk Change</th>
+                <th id="wkColTotal">Phase Total</th>
+                <th id="wkColRolling">4-Wk Pace</th>
                 <th>Status</th>
                 <th>Avg kcal/d</th>
                 <th>Carbs</th>
@@ -626,33 +661,82 @@
 
     <!-- ==================== TAB 4: ANALYTICS ==================== -->
     <section id="tab-analytics" class="tab-pane space-y-5">
+      <!-- Phase Context & Scope Strip -->
+      <div class="flex flex-wrap items-center justify-between gap-2.5">
+        <div class="flex flex-wrap items-center gap-2">
+          <span id="analyticsPhasePill" class="m3-chip chip-accent font-display">BULK</span>
+          <span id="analyticsPhaseRange" class="text-xs text-[#9AA3B2] num"></span>
+          <button id="analyticsAnchorWarnBtn" type="button" onclick="openSettingsModal()" class="hidden m3-chip chip-amber !py-1 !text-[11px] hover:opacity-90">
+            Set Start Date
+          </button>
+        </div>
+        <div class="seg-track">
+          <button type="button" data-as="phase" onclick="setAnalyticsScope('phase')" class="as-btn seg-btn active !py-1 !px-3 !text-xs">This Phase</button>
+          <button type="button" data-as="all" onclick="setAnalyticsScope('all')" class="as-btn seg-btn !py-1 !px-3 !text-xs">All Time</button>
+        </div>
+      </div>
+
+      <!-- 4 Plain-English Consistency Cards -->
       <div id="analyticsKpiGrid" class="grid grid-cols-2 sm:grid-cols-4 gap-3"></div>
 
-      <!-- Correlations Card -->
+      <!-- Evidence-Based Metabolism & True Daily Burn Card -->
+      <div class="m3-card space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-2.5">
+          <div>
+            <h2 class="font-display text-base font-bold text-[#E6E9EF]">Metabolism &amp; True Daily Burn</h2>
+            <p class="text-xs text-[#9AA3B2] mt-0.5">Calculated from your real calories vs. 3-week scale trend (no quiz guesses)</p>
+          </div>
+          <span id="metaConfidenceBadge" class="m3-chip chip-tonal">Checking…</span>
+        </div>
+
+        <div id="metaTilesGrid" class="grid grid-cols-1 sm:grid-cols-3 gap-3"></div>
+
+        <div id="metaNoteBanner" class="rounded-[18px] p-3.5 text-xs leading-relaxed bg-[#22262F] text-[#9AA3B2]"></div>
+
+        <div class="space-y-2">
+          <div class="flex items-center justify-between text-xs text-[#9AA3B2]">
+            <span class="font-display font-semibold text-[#E6E9EF]">Estimated Burn vs. Daily Intake Over Time</span>
+            <span id="metaChartNote" class="text-[11px] text-[#6E7787]">3-wk rolling burn</span>
+          </div>
+          <div class="h-[220px] w-full">
+            <canvas id="metabolismChart"></canvas>
+          </div>
+        </div>
+
+        <div id="metaPhaseCompareRow" class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 pt-1"></div>
+      </div>
+
+      <!-- Calories vs. Scale Trend (Plain-English Correlations) -->
       <div class="m3-card space-y-4">
         <div class="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <h2 class="font-display text-base font-bold text-[#E6E9EF]">Calorie → Weight Correlations</h2>
+            <h2 class="font-display text-base font-bold text-[#E6E9EF]">Calories vs. Scale Trend</h2>
             <p id="corrSubtitle" class="text-xs text-[#9AA3B2] mt-0.5"></p>
           </div>
           <div class="seg-track">
-            <button type="button" onclick="setCorrView('same')" data-cv="same" class="cv-btn seg-btn active !py-1 !px-3 !text-xs">Same-Wk</button>
-            <button type="button" onclick="setCorrView('lag')" data-cv="lag" class="cv-btn seg-btn !py-1 !px-3 !text-xs">1-Wk Lag</button>
-            <button type="button" onclick="setCorrView('daily')" data-cv="daily" class="cv-btn seg-btn !py-1 !px-3 !text-xs">Daily</button>
+            <button type="button" onclick="setCorrView('same')" data-cv="same" class="cv-btn seg-btn active !py-1 !px-3 !text-xs">Same Week</button>
+            <button type="button" onclick="setCorrView('lag')" data-cv="lag" class="cv-btn seg-btn !py-1 !px-3 !text-xs">Next Week</button>
+            <button type="button" onclick="setCorrView('daily')" data-cv="daily" class="cv-btn seg-btn !py-1 !px-3 !text-xs">Next Day</button>
           </div>
         </div>
-        <div id="corrStatsRow" class="flex flex-wrap items-center gap-2"></div>
+        <div id="corrStatsRow" class="rounded-[18px] p-3.5 bg-[#22262F] space-y-2"></div>
         <div class="h-[230px] w-full"><canvas id="corrScatterChart"></canvas></div>
       </div>
 
-      <!-- Weekday Nutrition Profile -->
+      <!-- Weekly Eating Pattern -->
       <div class="m3-card space-y-4">
-        <div class="flex flex-wrap items-center justify-between gap-2">
+        <div class="flex flex-wrap items-center justify-between gap-2.5">
           <div>
-            <h2 class="font-display text-base font-bold text-[#E6E9EF]">Weekday Nutrition Profile</h2>
+            <h2 class="font-display text-base font-bold text-[#E6E9EF]">Weekly Eating Pattern</h2>
             <p id="heavyDaySub" class="text-xs text-[#9AA3B2] mt-0.5"></p>
           </div>
-          <span id="weekendDeltaBadge" class="m3-chip chip-amber num">Wknd Δ: --</span>
+          <div class="flex flex-wrap items-center gap-2">
+            <span id="weekendDeltaBadge" class="m3-chip chip-amber num">Weekends: --</span>
+            <div class="seg-track">
+              <button type="button" data-wm="target" onclick="setWeekdayMode('target')" class="wm-btn seg-btn active !py-1 !px-2.5 !text-[11px]">vs Target</button>
+              <button type="button" data-wm="avg" onclick="setWeekdayMode('avg')" class="wm-btn seg-btn !py-1 !px-2.5 !text-[11px]">vs Avg</button>
+            </div>
+          </div>
         </div>
         <div class="tbl-wrap">
           <table class="m3-table">
@@ -660,7 +744,7 @@
               <tr>
                 <th>Day</th>
                 <th>Avg kcal</th>
-                <th>vs Bulk Avg</th>
+                <th id="weekdayDiffHdr">vs Target</th>
                 <th>Protein</th>
                 <th>Fibre</th>
                 <th>Days</th>
@@ -671,16 +755,19 @@
         </div>
       </div>
 
-      <!-- Data Quality Card -->
+      <!-- Scale Fluctuations & Tracking Accuracy -->
       <div class="m3-card space-y-4">
-        <h2 class="font-display text-base font-bold text-[#E6E9EF]">Data Quality</h2>
+        <div>
+          <h2 class="font-display text-base font-bold text-[#E6E9EF]">Scale Fluctuations &amp; Tracking Accuracy</h2>
+          <p class="text-xs text-[#9AA3B2] mt-0.5">How much your scale bounces day-to-day &amp; how closely your macros match logged calories</p>
+        </div>
         <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
           <div class="space-y-2.5">
-            <div class="text-xs font-semibold text-[#9AA3B2]">Daily Scale Noise (|Δ Day|)</div>
+            <div class="text-xs font-semibold text-[#9AA3B2]">Normal Day-to-Day Scale Swing</div>
             <div id="scaleNoiseBody" class="grid grid-cols-2 gap-2.5 num"></div>
           </div>
           <div class="space-y-2.5">
-            <div class="text-xs font-semibold text-[#9AA3B2]">Macro-to-Calorie Reconciliation</div>
+            <div class="text-xs font-semibold text-[#9AA3B2]">Food Logging Accuracy</div>
             <div id="macroReconBody" class="grid grid-cols-2 gap-2.5 num"></div>
           </div>
         </div>
@@ -689,6 +776,15 @@
 
     <!-- ==================== TAB 5: LIFTS ==================== -->
     <section id="tab-lifts" class="tab-pane space-y-5">
+      <!-- Phase Strength Context Strip -->
+      <div class="flex flex-wrap items-center justify-between gap-2.5">
+        <div class="flex flex-wrap items-center gap-2">
+          <span id="liftsPhasePill" class="m3-chip chip-accent font-display">BULK MODE</span>
+          <span id="liftsPhaseGoal" class="text-xs text-[#9AA3B2]"></span>
+        </div>
+        <span id="liftsPhaseSetsBadge" class="m3-chip chip-tonal num">0 phase sets</span>
+      </div>
+
       <!-- Featured 4 PRs -->
       <div id="featuredPrGrid" class="grid grid-cols-2 lg:grid-cols-4 gap-3"></div>
 
@@ -897,8 +993,16 @@
             <input id="setBulkStart" type="date" class="m3-inp num" />
           </div>
           <div>
+            <label for="setStartWeight" class="block text-xs text-[#9AA3B2] mb-1">Start Weight (kg)</label>
+            <input id="setStartWeight" type="number" step="0.1" placeholder="Auto from date" class="m3-inp num" />
+          </div>
+          <div>
             <label for="setGoalWeight" class="block text-xs text-[#9AA3B2] mb-1">Goal / Anchor (kg)</label>
             <input id="setGoalWeight" type="number" step="0.1" class="m3-inp num" />
+          </div>
+          <div>
+            <label for="setManualTdee" class="block text-xs text-[#9AA3B2] mb-1">Manual Burn (opt.)</label>
+            <input id="setManualTdee" type="number" step="10" placeholder="Auto" class="m3-inp num" />
           </div>
           <div>
             <label for="setMinGain" class="block text-xs text-[#9AA3B2] mb-1">Min Rate (kg/wk)</label>
@@ -909,10 +1013,6 @@
             <input id="setMaxGain" type="number" step="0.01" class="m3-inp num" />
           </div>
           <div>
-            <label for="setKcalStep" class="block text-xs text-[#9AA3B2] mb-1">Action Kcal Step</label>
-            <input id="setKcalStep" type="number" step="10" class="m3-inp num" />
-          </div>
-          <div>
             <label for="setProtKg" class="block text-xs text-[#9AA3B2] mb-1">Protein (g/kg)</label>
             <input id="setProtKg" type="number" step="0.05" class="m3-inp num" />
           </div>
@@ -920,9 +1020,9 @@
             <label for="setFatKg" class="block text-xs text-[#9AA3B2] mb-1">Fat (g/kg)</label>
             <input id="setFatKg" type="number" step="0.05" class="m3-inp num" />
           </div>
-          <div>
-            <label for="setManualTdee" class="block text-xs text-[#9AA3B2] mb-1">Manual TDEE (opt.)</label>
-            <input id="setManualTdee" type="number" step="10" placeholder="Auto" class="m3-inp num" />
+          <div class="col-span-2">
+            <label for="setKcalStep" class="block text-xs text-[#9AA3B2] mb-1">Calorie Adjustment Step (kcal)</label>
+            <input id="setKcalStep" type="number" step="10" class="m3-inp num" />
           </div>
         </div>
         <div>
@@ -1194,8 +1294,11 @@
     let activeTab = 'command';
     let dailyRange = 'all';
     let dailyFilter = 'all';
+    let weeklyScope = 'phase';
+    let analyticsScope = 'phase';
     let weeklyChartView = 'wc';
-    let weeklyInsightView = 'cmp';
+    let weeklyInsightView = 'target';
+    let weekdayCompareMode = 'target';
     let corrView = 'same';
     let liftChartView = 'compare';
     let liftTableView = 'master';
@@ -1341,6 +1444,8 @@
        ===================================================================== */
     function computeAll() {
       const s = state.settings;
+      const activePhase = s.activePhase || 'bulk';
+      const pCfg = s.phases[activePhase] || s.phases.bulk;
       const sorted = [...state.dailyLogs].sort((a, b) => a.date.localeCompare(b.date));
       const byDate = new Map(sorted.map(r => [r.date, r]));
 
@@ -1359,16 +1464,39 @@
         return { ...r, day, weekStarting, dailyChange, nextDayWeight, macroKcal, emaWeight: ema };
       });
 
+      const latestAnyWeightRow = [...daily].reverse().find(d => isPos(d.weight));
+      const latestEmaWeight = latestAnyWeightRow ? latestAnyWeightRow.emaWeight : null;
+      const phaseStartIsExplicit = activePhase === 'bulk' ? Boolean(pCfg.startDate || s.bulkStartDate) : Boolean(pCfg.startDate);
+      const activePhaseStart = pCfg.startDate || (
+        activePhase === 'bulk'
+          ? s.bulkStartDate
+          : (latestAnyWeightRow ? getSundayWeekStart(latestAnyWeightRow.date) : fmtYMD(new Date()))
+      );
+      const activePhaseStartWeek = getSundayWeekStart(activePhaseStart);
+      const bulkStartWeek = getSundayWeekStart(s.bulkStartDate);
+
+      // Strict active-phase daily slice (starts on exact activePhaseStart date)
+      const phaseDaysAll = daily.filter(d => d.date >= activePhaseStart);
+      const phaseWeightRows = phaseDaysAll.filter(d => isPos(d.weight));
+      const latestLogDate = daily.length ? daily[daily.length - 1].date : fmtYMD(new Date());
+      const todayYMD = fmtYMD(new Date());
+      const refEndDate = latestLogDate > todayYMD ? latestLogDate : todayYMD;
+      const phaseDaysElapsed = Math.max(1, Math.round((parseUTC(refEndDate) - parseUTC(activePhaseStart)) / 86400000) + 1);
+
+      const currentBodyWeight = latestAnyWeightRow ? latestAnyWeightRow.weight : 75.0;
+      const recent7dWeights = (phaseWeightRows.length ? phaseWeightRows : daily.filter(d => isPos(d.weight))).slice(-7).map(d => d.weight);
+      const current7dAvgWeight = mean(recent7dWeights) || currentBodyWeight;
+
       const weekMap = new Map();
       daily.forEach(r => {
         if (!weekMap.has(r.weekStarting)) weekMap.set(r.weekStarting, []);
         weekMap.get(r.weekStarting).push(r);
       });
       const weekStarts = [...weekMap.keys()].sort();
-      const bulkStartWeek = getSundayWeekStart(s.bulkStartDate);
 
       const weeks = weekStarts.map(ws => {
         const rows = weekMap.get(ws);
+        const wEnd = addDaysUTC(ws, 6);
         const wts = rows.map(r => r.weight).filter(isPos);
         const cals = rows.map(r => r.calories).filter(isPos);
         const carbs = rows.map(r => r.carbs).filter(isPos);
@@ -1376,81 +1504,331 @@
         const fats = rows.map(r => r.fat).filter(isPos);
         const fibs = rows.map(r => r.fibre).filter(isPos);
         const weeklyCalories = cals.length ? cals.reduce((a, b) => a + b, 0) : null;
+        const avgDailyCalories = weeklyCalories != null ? weeklyCalories / 7 : null;
+        const avgLoggedDayCalories = cals.length ? weeklyCalories / cals.length : null;
+        const effDailyCalories = cals.length > 0 ? avgLoggedDayCalories : null;
+
+        // Phase-strict slice for mid-week phase starts (e.g. Cut starts Thu 17 Dec inside Sun 13–Sat 19 Dec)
+        const pRows = rows.filter(r => r.date >= activePhaseStart);
+        const pWts = pRows.map(r => r.weight).filter(isPos);
+        const pCals = pRows.map(r => r.calories).filter(isPos);
+        const pCarbs = pRows.map(r => r.carbs).filter(isPos);
+        const pProts = pRows.map(r => r.protein).filter(isPos);
+        const pFats = pRows.map(r => r.fat).filter(isPos);
+        const pFibs = pRows.map(r => r.fibre).filter(isPos);
+        const isSplitTransitionWeek = ws < activePhaseStart && wEnd >= activePhaseStart;
+        const isPurePhaseWeek = ws >= activePhaseStart;
+        const inActivePhase = wEnd >= activePhaseStart;
+
         return {
-          weekStarting: ws, weekEnding: addDaysUTC(ws, 6), rows,
+          weekStarting: ws, weekEnding: wEnd, rows,
           weightsLogged: wts.length, avgWeight: mean(wts),
           minWeight: wts.length ? Math.min(...wts) : null,
           maxWeight: wts.length ? Math.max(...wts) : null,
           weeklyCalories, calDaysLogged: cals.length,
-          avgDailyCalories: weeklyCalories != null ? weeklyCalories / 7 : null,
-          avgLoggedDayCalories: cals.length ? weeklyCalories / cals.length : null,
-          avgCarbs: mean(carbs), avgProtein: mean(prots), avgFat: mean(fats), avgFibre: mean(fibs)
+          avgDailyCalories, avgLoggedDayCalories, effDailyCalories,
+          avgCarbs: mean(carbs), avgProtein: mean(prots), avgFat: mean(fats), avgFibre: mean(fibs),
+          // Phase-scoped week properties
+          isSplitTransitionWeek, isPurePhaseWeek, inActivePhase,
+          phaseWeightsLogged: pWts.length, phaseAvgWeight: mean(pWts),
+          phaseCalDaysLogged: pCals.length, phaseEffDailyCalories: mean(pCals),
+          phaseAvgCarbs: mean(pCarbs), phaseAvgProtein: mean(pProts), phaseAvgFat: mean(pFats), phaseAvgFibre: mean(pFibs)
         };
       });
 
       const baselineWeekObj = weeks.find(w => w.weekStarting === bulkStartWeek);
       const bulkBaselineWeight = baselineWeekObj ? baselineWeekObj.avgWeight : null;
 
-      const full7Gains = [];
+      // Resolve Phase Baseline Weight cleanly from pCfg.startWeight, or exact/nearest weigh-in at activePhaseStart
+      const weightAtPhaseStart = (() => {
+        const onOrBefore = [...daily].reverse().find(d => d.date <= activePhaseStart && isPos(d.weight));
+        const onOrAfter = daily.find(d => d.date >= activePhaseStart && isPos(d.weight));
+        return onOrBefore ? onOrBefore.weight : (onOrAfter ? onOrAfter.weight : currentBodyWeight);
+      })();
+
+      const phaseBaselineWeight = isPos(pCfg.startWeight)
+        ? pCfg.startWeight
+        : (activePhase === 'bulk' ? (bulkBaselineWeight || weightAtPhaseStart) : weightAtPhaseStart);
+      const phaseGoalWeight = isPos(pCfg.goalWeight) ? pCfg.goalWeight : phaseBaselineWeight;
+
+      // Classify weeks (both legacy Bulk status & Active Phase status) + rolling 4-wk pace + real-world burn
+      const validGainsAll = [];
+      const validPhaseGains = [];
+      const validBurnWeeks = [];
+      const cutMinR = Math.min(s.phases.cut.targetMinRate ?? -0.50, s.phases.cut.targetMaxRate ?? -0.35);
+      const cutMaxR = Math.max(s.phases.cut.targetMinRate ?? -0.50, s.phases.cut.targetMaxRate ?? -0.35);
+      const cutFastCap = Math.min(s.phases.cut.paceFast ?? -0.60, cutMinR - 0.12);
+      const cutSlowCap = Math.min(-0.10, Math.max(s.phases.cut.paceSlow ?? -0.20, cutMaxR + 0.12));
+
       weeks.forEach((w, idx) => {
         const prev = idx > 0 ? weeks[idx - 1] : null;
         w.weeklyGain = (w.avgWeight != null && prev && prev.avgWeight != null) ? (w.avgWeight - prev.avgWeight) : null;
         w.totalBulkGain = (w.weekStarting >= s.bulkStartDate && w.avgWeight != null && bulkBaselineWeight != null)
           ? (w.avgWeight - bulkBaselineWeight) : null;
 
-        if (w.weightsLogged === 7 && w.weeklyGain != null) {
-          full7Gains.push(w.weeklyGain);
-          w.rolling4WkGain = full7Gains.length >= 4 ? mean(full7Gains.slice(-4)) : null;
+        // Phase-specific weekly change & phase total (isolates split transition week cleanly!)
+        const prevPhaseWt = prev ? (prev.isSplitTransitionWeek ? prev.phaseAvgWeight : prev.avgWeight) : null;
+        const currPhaseWt = w.isSplitTransitionWeek ? w.phaseAvgWeight : w.avgWeight;
+        w.phaseWeeklyChange = w.isSplitTransitionWeek
+          ? (currPhaseWt != null ? currPhaseWt - phaseBaselineWeight : null)
+          : (w.isPurePhaseWeek && currPhaseWt != null && prevPhaseWt != null ? currPhaseWt - prevPhaseWt : null);
+        w.phaseTotalChange = (w.inActivePhase && currPhaseWt != null)
+          ? (activePhase === 'maintenance' ? (currPhaseWt - phaseGoalWeight) : (currPhaseWt - phaseBaselineWeight))
+          : null;
+
+        // Valid calendar week = 5+ weigh-ins; valid pure phase week = pure phase week + 5+ weigh-ins
+        w.isValidWeek = w.weightsLogged >= 5 && w.avgWeight != null;
+        w.isValidPurePhaseWeek = w.isPurePhaseWeek && w.isValidWeek && w.phaseWeeklyChange != null;
+
+        if (w.isValidWeek && w.weeklyGain != null) {
+          validGainsAll.push(w.weeklyGain);
+          w.rolling4WkGain = validGainsAll.length >= 2 ? mean(validGainsAll.slice(-4)) : null;
+          w.rolling4WkCount = Math.min(4, validGainsAll.length);
         } else {
           w.rolling4WkGain = null;
+          w.rolling4WkCount = 0;
         }
 
+        if (w.isValidPurePhaseWeek) {
+          validPhaseGains.push(w.phaseWeeklyChange);
+          w.phaseRolling4WkGain = validPhaseGains.length >= 2 ? mean(validPhaseGains.slice(-4)) : w.phaseWeeklyChange;
+          w.phaseRolling4WkCount = Math.min(4, validPhaseGains.length);
+        } else {
+          w.phaseRolling4WkGain = null;
+          w.phaseRolling4WkCount = 0;
+        }
+
+        // Raw & 3-week smoothed real-world energy expenditure (First Law: Intake - Gain * 1100)
+        if (w.isValidWeek && w.calDaysLogged >= 4 && w.effDailyCalories != null && w.weeklyGain != null) {
+          const rawB = w.effDailyCalories - w.weeklyGain * 1100;
+          if (rawB >= 1200 && rawB <= 4800) {
+            w.rawBurn = rawB;
+            validBurnWeeks.push(w);
+            const win = validBurnWeeks.slice(-3);
+            const avgIn = mean(win.map(x => x.effDailyCalories));
+            const avgGn = mean(win.map(x => x.weeklyGain));
+            w.rollingBurn = (avgIn != null && avgGn != null) ? (avgIn - avgGn * 1100) : rawB;
+            w.burnWindowSize = win.length;
+          } else {
+            w.rawBurn = null; w.rollingBurn = null; w.burnWindowSize = 0;
+          }
+        } else {
+          w.rawBurn = null; w.rollingBurn = null; w.burnWindowSize = 0;
+        }
+
+        // Legacy bulk targetStatus (kept for historical Pre-Bulk vs Bulk & exports)
         if (w.weekStarting < s.bulkStartDate) w.targetStatus = 'Pre-bulk';
-        else if (w.weightsLogged < 7) w.targetStatus = 'Incomplete';
+        else if (w.weightsLogged < 5) w.targetStatus = 'Partial';
         else if (w.weeklyGain == null) w.targetStatus = 'Baseline';
         else if (w.weeklyGain < -s.targetMinGain) w.targetStatus = 'Deficit';
         else if (w.weeklyGain < s.targetMinGain) w.targetStatus = 'Maintenance';
         else if (w.weeklyGain <= s.targetMaxGain) w.targetStatus = 'Target surplus';
         else w.targetStatus = 'High surplus';
+
+        // Active-phase adaptive status & pill tone
+        if (!w.inActivePhase) {
+          w.phaseStatus = activePhase === 'bulk' ? 'Pre-Bulk' : 'Prior Phase';
+          w.phaseTone = 'chip-tonal';
+        } else if (w.isSplitTransitionWeek) {
+          w.phaseStatus = `Start Wk (${w.phaseWeightsLogged || w.phaseCalDaysLogged}d)`;
+          w.phaseTone = 'chip-cyan';
+        } else if (w.weightsLogged < 5) {
+          w.phaseStatus = 'In Progress';
+          w.phaseTone = 'chip-tonal';
+        } else if (w.phaseWeeklyChange == null) {
+          w.phaseStatus = 'Start Wk';
+          w.phaseTone = 'chip-cyan';
+        } else if (activePhase === 'bulk') {
+          const minG = pCfg.targetMinRate ?? 0.05;
+          const maxG = pCfg.targetMaxRate ?? 0.20;
+          if (w.phaseWeeklyChange < 0) { w.phaseStatus = 'Lost Weight'; w.phaseTone = 'chip-rose'; }
+          else if (w.phaseWeeklyChange < minG) { w.phaseStatus = 'Flat / Maint'; w.phaseTone = 'chip-cyan'; }
+          else if (w.phaseWeeklyChange <= maxG) { w.phaseStatus = 'On Target'; w.phaseTone = 'chip-emerald'; }
+          else { w.phaseStatus = 'Fast Gain'; w.phaseTone = 'chip-amber'; }
+        } else if (activePhase === 'cut') {
+          if (w.phaseWeeklyChange < cutFastCap) { w.phaseStatus = 'Fast Cut'; w.phaseTone = 'chip-amber'; }
+          else if (w.phaseWeeklyChange <= cutSlowCap) { w.phaseStatus = 'On Target'; w.phaseTone = 'chip-emerald'; }
+          else if (w.phaseWeeklyChange <= 0.05) { w.phaseStatus = 'Stalled / Flat'; w.phaseTone = 'chip-amber'; }
+          else { w.phaseStatus = 'Weight Up'; w.phaseTone = 'chip-rose'; }
+        } else {
+          // Maintenance
+          const band = pCfg.anchorBandKg ?? 0.5;
+          const inBand = Math.abs(w.avgWeight - phaseGoalWeight) <= band;
+          if (Math.abs(w.phaseWeeklyChange) <= 0.15 && inBand) { w.phaseStatus = 'Locked In'; w.phaseTone = 'chip-emerald'; }
+          else if (Math.abs(w.phaseWeeklyChange) <= 0.15 && !inBand) { w.phaseStatus = 'Off Anchor'; w.phaseTone = 'chip-cyan'; }
+          else if (w.phaseWeeklyChange > 0.30) { w.phaseStatus = 'Drifting Up'; w.phaseTone = 'chip-rose'; }
+          else if (w.phaseWeeklyChange > 0.15) { w.phaseStatus = 'Slight Gain'; w.phaseTone = 'chip-amber'; }
+          else if (w.phaseWeeklyChange < -0.30) { w.phaseStatus = 'Drifting Down'; w.phaseTone = 'chip-rose'; }
+          else { w.phaseStatus = 'Slight Drop'; w.phaseTone = 'chip-amber'; }
+        }
       });
 
-      const completeStatuses = new Set(['Target surplus', 'High surplus', 'Maintenance', 'Deficit']);
-      const completeBulkWeeks = weeks.filter(w => completeStatuses.has(w.targetStatus));
-      const preBulkWeeks = weeks.filter(w => w.targetStatus === 'Pre-bulk' && w.avgWeight != null);
-      const nonIncompleteWeeks = weeks.filter(w => w.avgWeight != null && w.targetStatus !== 'Incomplete');
-      const latestCompleteWeek = nonIncompleteWeeks.length ? nonIncompleteWeeks[nonIncompleteWeeks.length - 1] : null;
-      const latestCompleteWeight = latestCompleteWeek ? latestCompleteWeek.avgWeight : null;
+      // Historical bulk / pre-bulk cohorts (strictly exclude cut/maint weeks from bulk stats)
+      const pureBulkEndWeek = (activePhase !== 'bulk' && phaseStartIsExplicit) ? activePhaseStartWeek : '9999-12-31';
+      const preBulkWeeks = weeks.filter(w => w.weekStarting < bulkStartWeek && w.avgWeight != null);
+      const completeBulkWeeks = weeks.filter(w => w.weekStarting >= bulkStartWeek && w.weekStarting < pureBulkEndWeek && w.isValidWeek && w.weeklyGain != null);
+      const activePhaseAllWeeks = weeks.filter(w => w.inActivePhase);
+      const activePhaseValidWeeks = activePhaseAllWeeks.filter(w => w.isValidPurePhaseWeek);
+
+      const allValidWeeks = weeks.filter(w => w.isValidWeek);
+      const latestCompleteWeek = allValidWeeks.length ? allValidWeeks[allValidWeeks.length - 1] : null;
+      const latestCompleteWeight = latestCompleteWeek ? latestCompleteWeek.avgWeight : currentBodyWeight;
       const totalBulkGain = latestCompleteWeek ? latestCompleteWeek.totalBulkGain : null;
-      const avgWeeklyPace = mean(completeBulkWeeks.map(w => w.weeklyGain).filter(v => v != null));
-      const bulkAvgDailyCalories = mean(completeBulkWeeks.map(w => w.avgDailyCalories).filter(v => v != null));
-      const calculatedTDEE = (bulkAvgDailyCalories != null && avgWeeklyPace != null)
-        ? (bulkAvgDailyCalories - avgWeeklyPace * 1100) : null;
-      const latestProteinPerKg = (latestCompleteWeek && latestCompleteWeek.avgProtein != null && latestCompleteWeight)
-        ? (latestCompleteWeek.avgProtein / latestCompleteWeight) : null;
-      const bulkAvgCarbs = mean(completeBulkWeeks.map(w => w.avgCarbs).filter(v => v != null));
-      const bulkAvgProtein = mean(completeBulkWeeks.map(w => w.avgProtein).filter(v => v != null));
-      const bulkAvgFat = mean(completeBulkWeeks.map(w => w.avgFat).filter(v => v != null));
-      const bulkAvgFibre = mean(completeBulkWeeks.map(w => w.avgFibre).filter(v => v != null));
+      const avgWeeklyPace = mean(completeBulkWeeks.map(w => w.weeklyGain));
+      const bulkAvgDailyCalories = mean(completeBulkWeeks.map(w => w.effDailyCalories).filter(Boolean));
+      const bulkAvgCarbs = mean(completeBulkWeeks.map(w => w.avgCarbs).filter(Boolean));
+      const bulkAvgProtein = mean(completeBulkWeeks.map(w => w.avgProtein).filter(Boolean));
+      const bulkAvgFat = mean(completeBulkWeeks.map(w => w.avgFat).filter(Boolean));
+      const bulkAvgFibre = mean(completeBulkWeeks.map(w => w.avgFibre).filter(Boolean));
 
-      const activePhase = s.activePhase || 'bulk';
-      const pCfg = s.phases[activePhase] || s.phases.bulk;
-      const latestAnyWeightRow = [...daily].reverse().find(d => isPos(d.weight));
-      const currentBodyWeight = latestAnyWeightRow ? latestAnyWeightRow.weight : (latestCompleteWeight || 75.0);
+      // Active-phase daily intake averages (exact single source of truth across Today, Weekly, Analytics)
+      const phaseAvgDailyCalories = mean(phaseDaysAll.map(d => d.calories).filter(isPos));
+      const phaseAvgCarbs = mean(phaseDaysAll.map(d => d.carbs).filter(isPos));
+      const phaseAvgProtein = mean(phaseDaysAll.map(d => d.protein).filter(isPos));
+      const phaseAvgFat = mean(phaseDaysAll.map(d => d.fat).filter(isPos));
+      const phaseAvgFibre = mean(phaseDaysAll.map(d => d.fibre).filter(isPos));
+      const phaseAvgWeeklyPace = mean(activePhaseValidWeeks.map(w => w.phaseWeeklyChange));
+      const phaseProteinPerKg = (phaseAvgProtein != null && currentBodyWeight) ? (phaseAvgProtein / currentBodyWeight) : null;
+      const latestProteinPerKg = phaseProteinPerKg ?? ((latestCompleteWeek && latestCompleteWeek.avgProtein != null && latestCompleteWeight)
+        ? (latestCompleteWeek.avgProtein / latestCompleteWeight) : null);
 
-      const bulkAnchorWeight = mean(completeBulkWeeks.map(w => w.avgWeight).filter(Boolean)) || currentBodyWeight;
-      const recent3Cals = mean(completeBulkWeeks.slice(-3).map(w => w.avgDailyCalories).filter(Boolean));
-      const recent3Pace = mean(completeBulkWeeks.slice(-3).map(w => w.weeklyGain).filter(v => v != null));
-      const recentTdee = (recent3Cals != null && recent3Pace != null) ? (recent3Cals - recent3Pace * 1100) : null;
-      const baseDataTdee = calculatedTDEE || recentTdee || (currentBodyWeight * 35);
-      const bwAdjustedTdee = baseDataTdee + (currentBodyWeight - bulkAnchorWeight) * 22;
-      const activeTdee = isPos(s.manualTdee) ? s.manualTdee : bwAdjustedTdee;
-      const tdeeSourceLabel = isPos(s.manualTdee) ? 'Manual' : 'BW-Adjusted';
+      // ===================================================================
+      // EVIDENCE-BASED METABOLISM & ADAPTIVE TDEE ENGINE (ZERO GIMMICKS)
+      // ===================================================================
+      const calcPhaseBurn = (wkList) => {
+        const usable = wkList.filter(w => w.rawBurn != null);
+        if (!usable.length) return null;
+        const avgIntake = mean(usable.map(w => w.effDailyCalories));
+        const avgGain = mean(usable.map(w => w.weeklyGain));
+        const avgWt = mean(usable.map(w => w.avgWeight));
+        const burn = avgIntake - avgGain * 1100;
+        return { burn, kcalPerKg: avgWt ? burn / avgWt : null, avgWt, weeks: usable.length };
+      };
 
-      const activePhaseStart = pCfg.startDate || (activePhase === 'bulk' ? s.bulkStartDate : (latestAnyWeightRow ? latestAnyWeightRow.date : fmtYMD(new Date())));
-      const activePhaseWeeks = completeBulkWeeks.filter(w => w.weekStarting >= getSundayWeekStart(activePhaseStart));
-      const paceSourceWeeks = activePhaseWeeks.length >= 2 ? activePhaseWeeks.slice(-3) : completeBulkWeeks.slice(-3);
-      const pace3Wk = mean(paceSourceWeeks.map(w => w.weeklyGain).filter(v => v != null));
-      const paceLabelSuffix = activePhaseWeeks.length >= 2 ? `${paceSourceWeeks.length}-wk phase` : '3-wk rolling';
+      const preBulkMeta = calcPhaseBurn(preBulkWeeks);
+      const bulkMeta = calcPhaseBurn(completeBulkWeeks);
+      const phaseBurnWeeks = activePhaseValidWeeks.filter(w => w.rawBurn != null);
+      const phaseSteadyBurnWeeks = (activePhase !== 'bulk' && phaseBurnWeeks.length >= 3)
+        ? phaseBurnWeeks.slice(1)
+        : phaseBurnWeeks;
+      const currentPhaseMeta = calcPhaseBurn(phaseSteadyBurnWeeks);
+
+      const bulkAnchorWeight = bulkMeta ? bulkMeta.avgWt : currentBodyWeight;
+      const fallbackDataTdee = (bulkMeta ? bulkMeta.burn : null)
+        || (validBurnWeeks.length ? validBurnWeeks[validBurnWeeks.length - 1].rollingBurn : null)
+        || (currentBodyWeight * 35);
+      const bwAdjustedTdee = fallbackDataTdee + (currentBodyWeight - bulkAnchorWeight) * 22;
+
+      let activeTdee = bwAdjustedTdee;
+      let tdeeSourceLabel = 'Weight-Adjusted';
+      let metaConfidence = 'Early Phase';
+      let metaConfidenceTone = 'chip-amber';
+      let metaReliabilityNote = '';
+
+      if (isPos(s.manualTdee)) {
+        activeTdee = s.manualTdee;
+        tdeeSourceLabel = 'Manual';
+        metaConfidence = 'Manual Override';
+        metaConfidenceTone = 'chip-cyan';
+        metaReliabilityNote = 'Using your manual daily burn override from Settings. Clear it in Settings to switch back to automatic tracking.';
+      } else if (activePhase === 'bulk') {
+        const recentBulkBurn = validBurnWeeks.filter(w => w.weekStarting >= bulkStartWeek);
+        if (recentBulkBurn.length >= 3) {
+          activeTdee = recentBulkBurn[recentBulkBurn.length - 1].rollingBurn;
+          tdeeSourceLabel = '3-Wk True Burn';
+          metaConfidence = 'High Confidence';
+          metaConfidenceTone = 'chip-emerald';
+          metaReliabilityNote = 'Based on your last 3 full logged weeks of real calories vs. scale trend. Water noise is smoothed out.';
+        } else {
+          activeTdee = bwAdjustedTdee;
+          tdeeSourceLabel = 'Weight-Adjusted';
+          metaConfidence = 'Building Baseline';
+          metaConfidenceTone = 'chip-cyan';
+          metaReliabilityNote = 'Log 3 full weeks (5+ weigh-ins & 4+ food days each) for a locked-in 3-week adaptive burn reading.';
+        }
+      } else {
+        if (phaseBurnWeeks.length >= 3) {
+          const latestWin = phaseSteadyBurnWeeks.slice(-3);
+          activeTdee = mean(latestWin.map(w => w.effDailyCalories)) - mean(latestWin.map(w => w.phaseWeeklyChange)) * 1100;
+          tdeeSourceLabel = 'Adaptive Burn';
+          metaConfidence = 'High Confidence';
+          metaConfidenceTone = 'chip-emerald';
+          metaReliabilityNote = `Calculated from your steady ${activePhase} weeks (Week 1 water shift excluded) so this reflects your true current daily burn.`;
+        } else if (phaseBurnWeeks.length === 2) {
+          const obs = mean(phaseBurnWeeks.map(w => w.effDailyCalories)) - mean(phaseBurnWeeks.map(w => w.phaseWeeklyChange)) * 1100;
+          activeTdee = 0.4 * obs + 0.6 * bwAdjustedTdee;
+          tdeeSourceLabel = 'Blended (2 wks)';
+          metaConfidence = 'Moderate (2 wks)';
+          metaConfidenceTone = 'chip-cyan';
+          metaReliabilityNote = `You have 2 full weeks in ${activePhase}. Blending observed burn with your weight-adjusted baseline until Week 3 locks in.`;
+        } else {
+          activeTdee = bwAdjustedTdee;
+          tdeeSourceLabel = 'Weight-Adjusted';
+          metaConfidence = 'Early Phase · Water Shift';
+          metaConfidenceTone = 'chip-amber';
+          metaReliabilityNote = activePhase === 'cut'
+            ? 'First 1–2 weeks of a cut drop glycogen & water fast, which would fake a huge burn spike. Holding your weight-adjusted burn until 3 full cut weeks are logged.'
+            : 'Need 2–3 full logged weeks in Maintenance to separate real energy burn from transition water shifts.';
+        }
+      }
+
+      const refMeta = activePhase === 'bulk' ? preBulkMeta : bulkMeta;
+      const refLabel = activePhase === 'bulk' ? 'Pre-Bulk Burn' : 'Bulk Burn';
+      let burnShiftVsRef = null;
+      let burnShiftPct = null;
+      let expectedShiftFromWt = null;
+      let adaptationDelta = null;
+      let adaptationTitle = 'Building Data';
+      let adaptationTone = 'chip-tonal';
+      let adaptationDesc = 'Need 2–3 full logged weeks in this phase to measure metabolic adaptation accurately.';
+
+      if (refMeta && activeTdee) {
+        burnShiftVsRef = activeTdee - refMeta.burn;
+        burnShiftPct = (burnShiftVsRef / refMeta.burn) * 100;
+        expectedShiftFromWt = (currentBodyWeight - refMeta.avgWt) * 22;
+        if (metaConfidence === 'High Confidence' || metaConfidence === 'Moderate (2 wks)') {
+          adaptationDelta = burnShiftVsRef - expectedShiftFromWt;
+          if (Math.abs(adaptationDelta) <= 100) {
+            adaptationTitle = 'Normal Response';
+            adaptationTone = 'chip-emerald';
+            adaptationDesc = 'Your daily burn tracks right in line with your body weight—no unusual metabolic slowdown.';
+          } else if (adaptationDelta < -100) {
+            adaptationTitle = `Adaptive Dip (${fSign(adaptationDelta, 0)} kcal)`;
+            adaptationTone = 'chip-amber';
+            adaptationDesc = activePhase === 'cut'
+              ? 'Your burn dipped slightly more than weight loss alone predicts—normal on a cut due to lower unconscious movement (NEAT) and digesting less food.'
+              : 'Your daily burn is running a bit lower than your weight predicts—usually lower daily steps/NEAT.';
+          } else {
+            adaptationTitle = `Elevated Burn (${fSign(adaptationDelta, 0)} kcal)`;
+            adaptationTone = 'chip-cyan';
+            adaptationDesc = activePhase === 'bulk'
+              ? 'Your burn climbed faster than weight gain alone predicts—higher carbs & calories often boost NEAT and training output.'
+              : 'You are burning more than your weight predicts—high step count, cardio, or lean mass retention is keeping your burn elevated.';
+          }
+        }
+      }
+
+      const metabolism = {
+        currentBurn: activeTdee,
+        kcalPerKg: currentBodyWeight ? activeTdee / currentBodyWeight : null,
+        confidence: metaConfidence,
+        confidenceTone: metaConfidenceTone,
+        reliabilityNote: metaReliabilityNote,
+        refMeta, refLabel, preBulkMeta, bulkMeta, currentPhaseMeta,
+        burnShiftVsRef, burnShiftPct, expectedShiftFromWt, adaptationDelta,
+        adaptationTitle, adaptationTone, adaptationDesc,
+        validBurnWeeks
+      };
+
+      // ===================================================================
+      // STRICT PHASE-LOCKED PACE, TARGETS & ACTION ENGINE (ZERO LEAKAGE!)
+      // ===================================================================
+      const isEarlyPhase = activePhaseValidWeeks.length === 0;
+      const paceSourceWeeks = activePhaseValidWeeks.slice(-3);
+      const pace3Wk = paceSourceWeeks.length ? mean(paceSourceWeeks.map(w => w.phaseWeeklyChange)) : null;
+      const paceLabelSuffix = paceSourceWeeks.length
+        ? `${paceSourceWeeks.length}-wk ${activePhase} pace`
+        : `Day ${phaseDaysElapsed} · building 1st full wk`;
 
       const targetRateMid = activePhase === 'maintenance' ? 0 : ((pCfg.targetMinRate + pCfg.targetMaxRate) / 2);
       const rawTargetKcal = activeTdee + targetRateMid * 1100;
@@ -1463,42 +1841,60 @@
 
       let paceAssessment = 'Optimal Pace', recommendedAction = 'MAINTAIN INTAKE', actionColor = 'emerald';
       const step = pCfg.kcalStep || 150;
-      if (activePhase === 'bulk') {
-        if (pace3Wk != null && pace3Wk < (pCfg.paceLow ?? 0.15)) {
+
+      if (isEarlyPhase) {
+        paceAssessment = `Early ${phaseTitle(activePhase)} · Building Baseline`;
+        recommendedAction = 'HOLD TARGET INTAKE';
+        actionColor = 'cyan';
+      } else if (activePhase === 'bulk') {
+        if (pace3Wk < (pCfg.paceLow ?? 0.15)) {
           paceAssessment = 'Pace Slowing'; recommendedAction = `INCREASE +${step} KCAL`; actionColor = 'amber';
-        } else if (pace3Wk != null && pace3Wk > (pCfg.paceHigh ?? 0.45)) {
+        } else if (pace3Wk > (pCfg.paceHigh ?? 0.45)) {
           paceAssessment = 'Pace Too Fast'; recommendedAction = `REDUCE -${step} KCAL`; actionColor = 'rose';
+        } else {
+          paceAssessment = 'Optimal Lean Gain'; recommendedAction = 'MAINTAIN INTAKE';
         }
       } else if (activePhase === 'maintenance') {
-        if (pace3Wk != null && pace3Wk < (pCfg.targetMinRate ?? -0.10)) {
+        if (pace3Wk < (pCfg.targetMinRate ?? -0.10)) {
           paceAssessment = 'Drifting Down'; recommendedAction = `INCREASE +${step} KCAL`; actionColor = 'amber';
-        } else if (pace3Wk != null && pace3Wk > (pCfg.targetMaxRate ?? 0.10)) {
+        } else if (pace3Wk > (pCfg.targetMaxRate ?? 0.10)) {
           paceAssessment = 'Creeping Up'; recommendedAction = `REDUCE -${step} KCAL`; actionColor = 'rose';
         } else {
           paceAssessment = 'Locked on Maintenance'; recommendedAction = 'HOLD INTAKE';
         }
       } else {
-        if (pace3Wk != null && pace3Wk > (pCfg.paceSlow ?? -0.20)) {
+        if (pace3Wk > cutSlowCap) {
           paceAssessment = 'Fat Loss Stalled'; recommendedAction = `REDUCE -${step} KCAL or +1.5k Steps`; actionColor = 'rose';
-        } else if (pace3Wk != null && pace3Wk < (pCfg.paceFast ?? -0.60)) {
+        } else if (pace3Wk < cutFastCap) {
           paceAssessment = 'Losing Too Fast — Protect Muscle'; recommendedAction = `INCREASE +${step} KCAL`; actionColor = 'amber';
         } else {
           paceAssessment = 'Optimal Fat Loss'; recommendedAction = 'MAINTAIN DEFICIT';
         }
       }
 
-      const currentWeeklyAvgCals = latestCompleteWeek ? latestCompleteWeek.avgDailyCalories : null;
-      const phaseBaselineWeight = isPos(pCfg.startWeight)
-        ? pCfg.startWeight
-        : (activePhase === 'bulk' ? (bulkBaselineWeight || currentBodyWeight) : currentBodyWeight);
-      const phaseGoalWeight = isPos(pCfg.goalWeight) ? pCfg.goalWeight : phaseBaselineWeight;
+      const currentWeeklyAvgCals = phaseAvgDailyCalories ?? (latestCompleteWeek ? latestCompleteWeek.effDailyCalories : null);
       const phaseNetChange = currentBodyWeight - phaseBaselineWeight;
       const phaseDistToGoal = Math.abs(phaseGoalWeight - currentBodyWeight);
-      const projRate = activePhase === 'cut'
-        ? Math.abs(targetRateMid || 0.42)
-        : activePhase === 'bulk'
-          ? Math.max(0.05, avgWeeklyPace || targetRateMid || 0.15)
-          : 0;
+
+      // Projection rate uses observed active-phase pace once 2+ valid phase weeks move in target direction
+      let projRate = 0;
+      let projRateSource = 'planned';
+      if (activePhase === 'cut') {
+        if (activePhaseValidWeeks.length >= 2 && pace3Wk != null && pace3Wk <= -0.15) {
+          projRate = Math.abs(pace3Wk);
+          projRateSource = 'observed';
+        } else {
+          projRate = Math.abs(targetRateMid || 0.42);
+        }
+      } else if (activePhase === 'bulk') {
+        if (activePhaseValidWeeks.length >= 2 && pace3Wk != null && pace3Wk >= 0.05) {
+          projRate = pace3Wk;
+          projRateSource = 'observed';
+        } else {
+          projRate = Math.max(0.05, avgWeeklyPace || targetRateMid || 0.15);
+        }
+      }
+
       const phaseEstWeeks = (activePhase === 'maintenance' || phaseDistToGoal <= 0.05 || projRate <= 0)
         ? 0 : (phaseDistToGoal / projRate);
 
@@ -1507,7 +1903,6 @@
         ? [...rawMilestones].sort((a, b) => b - a)
         : [...rawMilestones].sort((a, b) => a - b);
 
-      const todayYMD = fmtYMD(new Date());
       let milestoneRows = [];
       if (activePhase === 'maintenance') {
         const band = pCfg.anchorBandKg || 0.5;
@@ -1538,57 +1933,106 @@
         });
       }
 
-      const bulkDays = daily.filter(d => d.date >= s.bulkStartDate);
-      const preDays = daily.filter(d => d.date < s.bulkStartDate);
-      const bulkCals = bulkDays.map(d => d.calories).filter(isPos);
-      const bulkProts = bulkDays.map(d => d.protein).filter(isPos);
-      const bulkFibs = bulkDays.map(d => d.fibre).filter(isPos);
+      // ===================================================================
+      // SCOPED ANALYTICS BUILDER (Supports 'phase' AND 'all' cleanly)
+      // ===================================================================
+      const buildAnalyticsBundle = (scope) => {
+        const scopedDays = scope === 'phase' ? phaseDaysAll : daily;
+        const scopedWeeks = scope === 'phase'
+          ? activePhaseValidWeeks
+          : allValidWeeks.filter(w => w.weeklyGain != null);
 
-      const calorieCV = bulkCals.length > 1 ? sampleStd(bulkCals) / mean(bulkCals) : null;
-      const proteinCV = bulkProts.length > 1 ? sampleStd(bulkProts) / mean(bulkProts) : null;
-      const fibreCV = bulkFibs.length > 1 ? sampleStd(bulkFibs) / mean(bulkFibs) : null;
+        const cals = scopedDays.map(d => d.calories).filter(isPos);
+        const prots = scopedDays.map(d => d.protein).filter(isPos);
+        const fibs = scopedDays.map(d => d.fibre).filter(isPos);
 
-      const wkndCals = bulkDays.filter(d => (d.day === 'Sat' || d.day === 'Sun') && isPos(d.calories)).map(d => d.calories);
-      const wkdyCals = bulkDays.filter(d => d.day !== 'Sat' && d.day !== 'Sun' && isPos(d.calories)).map(d => d.calories);
-      const weekendDelta = (wkndCals.length && wkdyCals.length) ? (mean(wkndCals) - mean(wkdyCals)) : null;
+        const calMean = mean(cals), calStd = sampleStd(cals);
+        const protMean = mean(prots), protStd = sampleStd(prots);
+        const fibMean = mean(fibs), fibStd = sampleStd(fibs);
 
-      const reconDays = bulkDays.filter(d => isPos(d.calories) && d.macroKcal != null);
-      const macroReconciliationPct = reconDays.length ? mean(reconDays.map(d => d.macroKcal)) / mean(reconDays.map(d => d.calories)) : null;
-      const avgReconciliationGap = reconDays.length ? mean(reconDays.map(d => d.calories - d.macroKcal)) : null;
+        const calorieCV = (calStd != null && calMean) ? calStd / calMean : null;
+        const proteinCV = (protStd != null && protMean) ? protStd / protMean : null;
+        const fibreCV = (fibStd != null && fibMean) ? fibStd / fibMean : null;
 
-      const preNoise = preDays.map(d => d.dailyChange).filter(v => v != null).map(Math.abs);
-      const bulkNoise = bulkDays.map(d => d.dailyChange).filter(v => v != null).map(Math.abs);
-      const scaleNoise = { preMean: mean(preNoise), preMedian: median(preNoise), bulkMean: mean(bulkNoise), bulkMedian: median(bulkNoise) };
+        const protHitThreshold = targetProteinG * 0.90;
+        const proteinHits = prots.filter(p => p >= protHitThreshold).length;
+        const calWithinBand = cals.filter(k => Math.abs(k - targetDailyKcal) <= 150).length;
 
-      const bulkDailyCalMean = mean(bulkCals);
-      const weekdayProfile = DAY_NAMES.map(dn => {
-        const rows = bulkDays.filter(d => d.day === dn);
-        const cs = rows.map(d => d.calories).filter(isPos);
-        const ps = rows.map(d => d.protein).filter(isPos);
-        const fs = rows.map(d => d.fibre).filter(isPos);
-        const avgC = mean(cs);
-        return { day: dn, avgCal: avgC, vsAvg: (avgC != null && bulkDailyCalMean != null) ? (avgC - bulkDailyCalMean) : null, avgProt: mean(ps), avgFib: mean(fs), count: cs.length };
-      });
-      const heaviestDay = [...weekdayProfile].filter(w => w.avgCal != null).sort((a, b) => b.avgCal - a.avgCal)[0] || null;
+        const wkndCals = scopedDays.filter(d => (d.day === 'Sat' || d.day === 'Sun') && isPos(d.calories)).map(d => d.calories);
+        const wkdyCals = scopedDays.filter(d => d.day !== 'Sat' && d.day !== 'Sun' && isPos(d.calories)).map(d => d.calories);
+        const weekendDelta = (wkndCals.length && wkdyCals.length) ? (mean(wkndCals) - mean(wkdyCals)) : null;
 
-      const samePairs = completeBulkWeeks.filter(w => w.avgDailyCalories != null && w.weeklyGain != null).map(w => [w.avgDailyCalories, w.weeklyGain]);
-      const lagPairs = [];
-      for (let i = 0; i < completeBulkWeeks.length - 1; i++) {
-        if (completeBulkWeeks[i].avgDailyCalories != null && completeBulkWeeks[i + 1].weeklyGain != null) {
-          lagPairs.push([completeBulkWeeks[i].avgDailyCalories, completeBulkWeeks[i + 1].weeklyGain]);
+        const reconDays = scopedDays.filter(d => isPos(d.calories) && d.macroKcal != null);
+        const macroReconciliationPct = reconDays.length ? mean(reconDays.map(d => d.macroKcal)) / mean(reconDays.map(d => d.calories)) : null;
+        const avgReconciliationGap = reconDays.length ? mean(reconDays.map(d => d.calories - d.macroKcal)) : null;
+
+        const scopedNoise = scopedDays.map(d => d.dailyChange).filter(v => v != null).map(Math.abs);
+        const scaleNoise = { mean: mean(scopedNoise), median: median(scopedNoise), count: scopedNoise.length };
+
+        const weekdayProfile = DAY_NAMES.map(dn => {
+          const rows = scopedDays.filter(d => d.day === dn);
+          const cs = rows.map(d => d.calories).filter(isPos);
+          const ps = rows.map(d => d.protein).filter(isPos);
+          const fs = rows.map(d => d.fibre).filter(isPos);
+          const avgC = mean(cs);
+          return {
+            day: dn,
+            avgCal: avgC,
+            vsAvg: (avgC != null && calMean != null) ? (avgC - calMean) : null,
+            vsTarget: avgC != null ? (avgC - targetDailyKcal) : null,
+            avgProt: mean(ps),
+            avgFib: mean(fs),
+            count: cs.length
+          };
+        });
+        const validDaysProf = weekdayProfile.filter(w => w.avgCal != null);
+        const heaviestDay = [...validDaysProf].sort((a, b) => b.avgCal - a.avgCal)[0] || null;
+        const lightestDay = [...validDaysProf].sort((a, b) => a.avgCal - b.avgCal)[0] || null;
+
+        const samePairs = scopedWeeks.filter(w => w.effDailyCalories != null && w.weeklyGain != null).map(w => [w.effDailyCalories, scope === 'phase' ? w.phaseWeeklyChange : w.weeklyGain]);
+        const lagPairs = [];
+        for (let i = 0; i < scopedWeeks.length - 1; i++) {
+          const nxtChg = scope === 'phase' ? scopedWeeks[i + 1].phaseWeeklyChange : scopedWeeks[i + 1].weeklyGain;
+          if (scopedWeeks[i].effDailyCalories != null && nxtChg != null) {
+            lagPairs.push([scopedWeeks[i].effDailyCalories, nxtChg]);
+          }
         }
-      }
-      const dailyPairs = bulkDays.filter(d => isPos(d.calories) && isPos(d.weight) && d.nextDayWeight != null).map(d => [d.calories, d.nextDayWeight - d.weight]);
+        const dailyPairs = scopedDays.filter(d => isPos(d.calories) && isPos(d.weight) && d.nextDayWeight != null).map(d => [d.calories, d.nextDayWeight - d.weight]);
 
-      const correlations = {
-        same: { ...pearson(samePairs), pairs: samePairs, label: 'Same-Week Avg Calories vs Weekly Gain' },
-        lag: { ...pearson(lagPairs), pairs: lagPairs, label: 'Week t Avg Calories vs Week t+1 Gain' },
-        daily: { ...pearson(dailyPairs), pairs: dailyPairs, label: 'Bulk Daily Calories vs Next-Day Weight Δ' }
+        const correlations = {
+          same: { ...pearson(samePairs), pairs: samePairs, label: 'Same week: daily calories vs. that week’s scale change' },
+          lag: { ...pearson(lagPairs), pairs: lagPairs, label: 'Next week: this week’s calories vs. next week’s scale change' },
+          daily: { ...pearson(dailyPairs), pairs: dailyPairs, label: 'Next day: today’s calories vs. tomorrow morning’s scale jump' }
+        };
+
+        let spanDays = scope === 'phase' ? phaseDaysElapsed : scopedDays.length;
+        if (scope === 'all' && scopedDays.length >= 2) {
+          const d0 = parseUTC(scopedDays[0].date), d1 = parseUTC(scopedDays[scopedDays.length - 1].date);
+          spanDays = Math.max(scopedDays.length, Math.round((d1 - d0) / 86400000) + 1);
+        }
+
+        return {
+          totalDaysInSpan: spanDays,
+          nutritionDays: cals.length,
+          calMean, calStd, calorieCV, calWithinBand,
+          protMean, protStd, proteinCV, proteinHits, protDays: prots.length,
+          fibMean, fibStd, fibreCV,
+          weekendDelta, macroReconciliationPct, avgReconciliationGap,
+          scaleNoise, weekdayProfile, heaviestDay, lightestDay, correlations
+        };
       };
 
+      const analyticsByScope = {
+        phase: buildAnalyticsBundle('phase'),
+        all: buildAnalyticsBundle('all')
+      };
+
+      // Phase-aware Strength Tracking
+      const phaseTotalSets = state.liftLogs.filter(l => l.date >= activePhaseStart).length;
       const liftSummary = state.exercises.map(ex => {
         const sets = state.liftLogs.filter(l => l.exercise === ex).sort((a, b) => a.date.localeCompare(b.date));
-        if (!sets.length) return { exercise: ex, setsCount: 0, startWt: null, latestWt: null, topReps: null, est1RM: null, ratioBW: null, volume: 0, status: 'Awaiting Data', prWt: null };
+        const phaseSets = sets.filter(l => l.date >= activePhaseStart);
+        if (!sets.length) return { exercise: ex, setsCount: 0, phaseSetsCount: 0, startWt: null, latestWt: null, topReps: null, est1RM: null, ratioBW: null, volume: 0, status: 'Awaiting Data', statusTone: 'chip-tonal', prWt: null };
         const firstDate = sets[0].date, lastDate = sets[sets.length - 1].date;
         const startWt = Math.max(...sets.filter(x => x.date === firstDate).map(x => x.weight));
         const latestWt = Math.max(...sets.filter(x => x.date === lastDate).map(x => x.weight));
@@ -1597,23 +2041,36 @@
         const est1RM = Math.max(...sets.map(x => x.weight * (1 + x.reps / 30)));
         const volume = sets.reduce((acc, x) => acc + x.weight * x.reps, 0);
         const ratioBW = currentBodyWeight ? (est1RM / currentBodyWeight) : null;
-        let status = 'Holding Steady';
-        if (sets.length > 1 && latestWt === prWt && latestWt > startWt) status = 'PR Hit';
-        else if (latestWt > startWt) status = 'Gaining';
-        return { exercise: ex, setsCount: sets.length, startWt, latestWt, topReps, est1RM, ratioBW, volume, status, prWt };
+
+        let status = 'Holding Steady', statusTone = 'chip-amber';
+        if (activePhase === 'cut') {
+          if (sets.length > 1 && latestWt === prWt && latestWt > startWt) { status = 'Cut PR!'; statusTone = 'chip-emerald'; }
+          else if (latestWt >= prWt * 0.95) { status = 'Strength Held'; statusTone = 'chip-emerald'; }
+          else { status = 'Slight Dip'; statusTone = 'chip-amber'; }
+        } else if (activePhase === 'maintenance') {
+          if (sets.length > 1 && latestWt === prWt && latestWt > startWt) { status = 'PR Hit'; statusTone = 'chip-emerald'; }
+          else if (latestWt >= prWt * 0.95) { status = 'Locked In'; statusTone = 'chip-emerald'; }
+          else { status = 'Rebuilding'; statusTone = 'chip-cyan'; }
+        } else {
+          if (sets.length > 1 && latestWt === prWt && latestWt > startWt) { status = 'PR Hit'; statusTone = 'chip-emerald'; }
+          else if (latestWt > startWt) { status = 'Gaining'; statusTone = 'chip-cyan'; }
+          else { status = 'Holding Steady'; statusTone = 'chip-amber'; }
+        }
+
+        return { exercise: ex, setsCount: sets.length, phaseSetsCount: phaseSets.length, startWt, latestWt, topReps, est1RM, ratioBW, volume, status, statusTone, prWt };
       });
 
       return {
-        daily, weeks, completeBulkWeeks, preBulkWeeks, latestCompleteWeight, currentBodyWeight, totalBulkGain,
-        avgWeeklyPace, bulkAvgDailyCalories, activeTdee, tdeeSourceLabel, latestProteinPerKg,
+        daily, weeks, completeBulkWeeks, preBulkWeeks, activePhaseAllWeeks, activePhaseValidWeeks,
+        latestCompleteWeight, currentBodyWeight, current7dAvgWeight, latestEmaWeight, totalBulkGain,
+        avgWeeklyPace, bulkAvgDailyCalories, activeTdee, tdeeSourceLabel, latestProteinPerKg, phaseProteinPerKg,
         bulkAvgCarbs, bulkAvgProtein, bulkAvgFat, bulkAvgFibre,
-        activePhase, pCfg, activePhaseStart, phaseBaselineWeight, phaseGoalWeight, phaseNetChange, phaseDistToGoal, phaseEstWeeks,
+        phaseAvgDailyCalories, phaseAvgCarbs, phaseAvgProtein, phaseAvgFat, phaseAvgFibre, phaseAvgWeeklyPace,
+        activePhase, pCfg, activePhaseStart, activePhaseStartWeek, phaseStartIsExplicit, phaseDaysElapsed, isEarlyPhase,
+        phaseBaselineWeight, phaseGoalWeight, phaseNetChange, phaseDistToGoal, phaseEstWeeks, projRate, projRateSource,
         pace3Wk, paceLabelSuffix, paceAssessment, recommendedAction, actionColor,
         targetDailyKcal, targetProteinG, targetFatG, targetCarbsG, targetFibreG, targetWaterL, targetRateMid,
-        currentWeeklyAvgCals, milestoneRows,
-        bulkNutritionDays: bulkCals.length, calorieCV, proteinCV, fibreCV,
-        weekendDelta, macroReconciliationPct, avgReconciliationGap, scaleNoise,
-        weekdayProfile, heaviestDay, correlations, liftSummary
+        currentWeeklyAvgCals, milestoneRows, metabolism, analyticsByScope, liftSummary, phaseTotalSets
       };
     }
 
@@ -1647,19 +2104,42 @@
     }
 
     function renderCommand() {
-      const c = computed, p = c.activePhase, cfg = c.pCfg;
+      const c = computed, p = c.activePhase, cfg = c.pCfg, pLbl = phaseTitle(p);
       const pName = p === 'bulk' ? 'BULK MODE' : p === 'maintenance' ? 'MAINTENANCE' : 'CUT MODE';
+      const pa = c.analyticsByScope.phase;
 
       document.getElementById('cmdPhasePill').textContent = pName;
       document.getElementById('heroWeightVal').textContent = f1(c.currentBodyWeight);
-      document.getElementById('cmdPace3Wk').textContent = fSign(c.pace3Wk, 2, ' kg/wk');
-      document.getElementById('heroPhaseNet').textContent = fSign(c.phaseNetChange, 2, ' kg');
+
+      // Hero Pace & Net Change — strictly phase-matched, zero Bulk leakage
+      document.getElementById('heroPaceTitle').textContent =
+        p === 'cut' ? 'Cut Pace' : p === 'maintenance' ? 'Weight Trend' : 'Bulk Pace';
+      document.getElementById('heroNetTitle').textContent =
+        p === 'cut' ? 'Cut Total' : p === 'maintenance' ? 'vs Anchor' : 'Bulk Total';
+
+      const heroPaceEl = document.getElementById('cmdPace3Wk');
+      if (c.isEarlyPhase) {
+        heroPaceEl.textContent = `Day ${c.phaseDaysElapsed}`;
+        heroPaceEl.className = 'font-display num text-base font-bold text-[#7DD3FC] mt-0.5';
+      } else {
+        heroPaceEl.textContent = fSign(c.pace3Wk, 2, ' kg/wk');
+        heroPaceEl.className = `font-display num text-base font-bold ${getChangeColor(c.pace3Wk, p, false)} mt-0.5`;
+      }
+
+      const heroNetVal = p === 'maintenance' ? (c.currentBodyWeight - c.phaseGoalWeight) : c.phaseNetChange;
+      const heroNetEl = document.getElementById('heroPhaseNet');
+      heroNetEl.textContent = fSign(heroNetVal, 2, ' kg');
+      heroNetEl.style.color = '';
+      heroNetEl.className = `font-display num text-base font-bold ${getChangeColor(heroNetVal, p, p === 'maintenance')} mt-0.5`;
+
       document.getElementById('cmdPaceLabel').textContent = c.paceLabelSuffix;
 
+      // Action Box
       const box = document.getElementById('cmdActionBox');
       const assess = document.getElementById('cmdAssessment');
       const toneMap = {
         emerald: { bg: 'var(--emerald-bg)', col: 'var(--emerald)' },
+        cyan: { bg: 'var(--cyan-bg)', col: 'var(--cyan)' },
         amber: { bg: 'var(--amber-bg)', col: 'var(--amber)' },
         rose: { bg: 'var(--rose-bg)', col: 'var(--rose)' }
       };
@@ -1668,8 +2148,17 @@
       assess.style.color = t.col;
       assess.textContent = c.paceAssessment;
       document.getElementById('cmdActionText').textContent = c.recommendedAction;
-      document.getElementById('cmdActionSub').textContent =
-        `Latest wk avg: ${f0(c.currentWeeklyAvgCals, ' kcal/d')} · Expected: ${fSign(c.targetRateMid, 2, ' kg/wk')}`;
+
+      if (c.isEarlyPhase) {
+        const intakeTxt = c.phaseAvgDailyCalories != null
+          ? `${pLbl} avg: ${f0(c.phaseAvgDailyCalories, ' kcal/d')}`
+          : `No ${pLbl.toLowerCase()} food logged yet`;
+        document.getElementById('cmdActionSub').textContent =
+          `${intakeTxt} · Target: ${f0(c.targetDailyKcal, ' kcal/d')} · Pace locks in after 1 full week`;
+      } else {
+        document.getElementById('cmdActionSub').textContent =
+          `${pLbl} avg: ${f0(c.currentWeeklyAvgCals, ' kcal/d')} · Goal pace: ${fSign(c.targetRateMid, 2, ' kg/wk')}`;
+      }
 
       // Cut Intensity Selector
       document.getElementById('cutIntensityRow').classList.toggle('hidden', p !== 'cut');
@@ -1678,8 +2167,8 @@
         document.querySelectorAll('.ci-btn').forEach(b => b.classList.toggle('active', b.dataset.ci === curCi));
       }
 
-      // Daily Targets
-      document.getElementById('cmdTdeeBadge').textContent = `Est. TDEE: ${f0(c.activeTdee, ' kcal')} · ${c.tdeeSourceLabel}`;
+      // Daily Targets (linked directly to Metabolism & Phase Intake)
+      document.getElementById('cmdTdeeBadge').textContent = `Est. Burn: ${f0(c.activeTdee, ' kcal')} · ${c.tdeeSourceLabel}`;
       document.getElementById('cmdTargetKcal').textContent = f0(c.targetDailyKcal);
       document.getElementById('cmdTargetProt').textContent = `${c.targetProteinG}g`;
       document.getElementById('cmdTargetCarbs').textContent = `${c.targetCarbsG}g`;
@@ -1700,9 +2189,26 @@
       document.getElementById('cmdStrictRange').textContent =
         `Band: ${Math.min(minK, maxK).toLocaleString()}–${Math.max(minK, maxK).toLocaleString()} kcal/d`;
 
+      // Live Phase Intake Sync Strip inside Daily Targets
+      const syncBox = document.getElementById('cmdPhaseIntakeSync');
+      if (pa.nutritionDays > 0 && c.phaseAvgDailyCalories != null) {
+        const calGap = c.phaseAvgDailyCalories - c.targetDailyKcal;
+        const gapCls = Math.abs(calGap) <= 100 ? 'text-[#6EE7B7]'
+          : p === 'cut' ? (calGap > 100 ? 'text-[#FDA4AF]' : 'text-[#7DD3FC]')
+          : p === 'bulk' ? (calGap < -100 ? 'text-[#FCD34D]' : 'text-[#6EE7B7]')
+          : 'text-[#FCD34D]';
+        syncBox.classList.remove('hidden');
+        syncBox.innerHTML = `
+          <span class="text-[#9AA3B2]">${pLbl} intake avg (${pa.nutritionDays}d): <strong class="text-[#E6E9EF]">${f0(c.phaseAvgDailyCalories)} kcal/d</strong></span>
+          <span class="${gapCls} font-semibold">${fSign(calGap, 0, ' kcal')} vs target</span>
+        `;
+      } else {
+        syncBox.classList.add('hidden');
+      }
+
       // Milestones
       document.getElementById('roadmapTitle').textContent =
-        p === 'maintenance' ? 'Maintenance Stability Band (±0.5 kg)' : `${p === 'cut' ? 'Cut' : 'Bulk'} Baseline → Goal Weight`;
+        p === 'maintenance' ? 'Maintenance Stability Band (±0.5 kg)' : `${pLbl} Baseline → Goal Weight`;
       document.getElementById('cmdGoalEta').textContent =
         p === 'maintenance' ? 'Hold Anchor' : (c.phaseEstWeeks > 0 ? `ETA ${c.phaseEstWeeks.toFixed(1)} wks` : 'Goal Reached');
       document.getElementById('progBaseLabel').textContent = `Start ${f1(c.phaseBaselineWeight, ' kg')}`;
@@ -1725,19 +2231,81 @@
         </tr>`;
       }).join('');
 
-      // 6 Key Metrics
+      // 6 KEY METRICS — 100% Phase-Linked, Plain-English, Zero Bulk Leakage
+      const progressLbl = p === 'cut' ? 'Cut Progress' : p === 'maintenance' ? 'vs Anchor' : 'Bulk Progress';
+      const progressSub = p === 'maintenance'
+        ? `Anchor ${f1(c.phaseGoalWeight, ' kg')} · Since ${fmtNiceDate(c.activePhaseStart).slice(0, 6)}`
+        : `From ${f1(c.phaseBaselineWeight, ' kg')} · ${fmtNiceDate(c.activePhaseStart).slice(0, 6)}`;
+
+      const goalLbl = p === 'cut' ? 'Left to Lose' : p === 'maintenance' ? 'Anchor Band' : 'Left to Gain';
+      const bandTol = cfg.anchorBandKg ?? 0.5;
+      const inBand = Math.abs(c.currentBodyWeight - c.phaseGoalWeight) <= bandTol;
+      const goalVal = p === 'maintenance' ? `±${bandTol.toFixed(1)} kg` : f2(c.phaseDistToGoal, ' kg');
+      const goalSub = p === 'maintenance'
+        ? (inBand ? 'Locked inside band' : `Off anchor by ${f2(c.phaseDistToGoal, ' kg')}`)
+        : `Goal ${f1(c.phaseGoalWeight, ' kg')} · ${c.phaseEstWeeks > 0 ? '~' + c.phaseEstWeeks.toFixed(1) + ' wks' : 'Reached'}`;
+
+      const burnSub = c.phaseAvgDailyCalories != null
+        ? `Target ${f0(c.targetDailyKcal)} · Avg ${f0(c.phaseAvgDailyCalories)}`
+        : `Target ${f0(c.targetDailyKcal, '/d')} · ${c.tdeeSourceLabel}`;
+
+      const protVal = pa.protMean != null ? `${f0(pa.protMean)}g / ${c.targetProteinG}g` : `${c.targetProteinG} g goal`;
+      const protHitPct = pa.protDays > 0 ? Math.round((pa.proteinHits / pa.protDays) * 100) : null;
+      const protCls = protHitPct == null ? 'text-[#E6E9EF]' : protHitPct >= 75 ? 'text-[#6EE7B7]' : protHitPct >= 50 ? 'text-[#FCD34D]' : 'text-[#FDA4AF]';
+      const protSub = pa.protDays > 0
+        ? `Hit ${pa.proteinHits}/${pa.protDays}d · ${f2(c.phaseProteinPerKg)} g/kg`
+        : `${cfg.proteinPerKg} g/kg · Log food to track`;
+
+      const paceLbl = p === 'cut' ? 'Cut Pace' : p === 'maintenance' ? 'Weight Trend' : 'Bulk Pace';
+      const paceVal = c.isEarlyPhase ? `Day ${c.phaseDaysElapsed}` : fSign(c.pace3Wk, 2, '/wk');
+      const paceValCls = c.isEarlyPhase ? 'text-[#7DD3FC]' : getChangeColor(c.pace3Wk, p, false);
+      const paceSub = c.isEarlyPhase
+        ? `Goal ${fSign(c.targetRateMid, 2, '/wk')} · ${pa.nutritionDays} food day${pa.nutritionDays === 1 ? '' : 's'}`
+        : `Goal ${fSign(c.targetRateMid, 2, '/wk')} · ${c.activePhaseValidWeeks.length} full wk${c.activePhaseValidWeeks.length === 1 ? '' : 's'}`;
+
       const kpis = [
-        { lbl: 'Current Weight', val: f1(c.currentBodyWeight, ' kg'), sub: `Wk avg ${f2(c.latestCompleteWeight, ' kg')}` },
-        { lbl: 'Phase Net Δ', val: fSign(c.phaseNetChange, 2, ' kg'), sub: `Since ${fmtNiceDate(c.activePhaseStart)}` },
-        { lbl: 'To Goal', val: f2(c.phaseDistToGoal, ' kg'), sub: p === 'maintenance' ? '±0.5 kg band' : `ETA ${c.phaseEstWeeks.toFixed(1)} wks` },
-        { lbl: 'Est. TDEE', val: f0(c.activeTdee), sub: `Target ${f0(c.targetDailyKcal, '/d')}` },
-        { lbl: 'Protein Target', val: `${c.targetProteinG} g`, sub: `${cfg.proteinPerKg} g/kg · Last ${f2(c.latestProteinPerKg)}` },
-        { lbl: 'Rolling Pace', val: fSign(c.pace3Wk, 2, '/wk'), sub: `Bulk total ${fSign(c.totalBulkGain, 2, ' kg')}` }
+        {
+          lbl: 'Current Weight',
+          val: f1(c.currentBodyWeight, ' kg'),
+          valCls: 'text-[#E6E9EF]',
+          sub: `7d avg ${f2(c.current7dAvgWeight, ' kg')}`
+        },
+        {
+          lbl: progressLbl,
+          val: fSign(heroNetVal, 2, ' kg'),
+          valCls: getChangeColor(heroNetVal, p, p === 'maintenance'),
+          sub: progressSub
+        },
+        {
+          lbl: goalLbl,
+          val: goalVal,
+          valCls: p === 'maintenance' ? (inBand ? 'text-[#6EE7B7]' : 'text-[#FCD34D]') : 'text-[#E6E9EF]',
+          sub: goalSub
+        },
+        {
+          lbl: 'Est. Daily Burn',
+          val: `${f0(c.activeTdee)} kcal`,
+          valCls: 'text-[#E6E9EF]',
+          sub: burnSub
+        },
+        {
+          lbl: 'Protein Intake',
+          val: protVal,
+          valCls: protCls,
+          sub: protSub
+        },
+        {
+          lbl: paceLbl,
+          val: paceVal,
+          valCls: paceValCls,
+          sub: paceSub
+        }
       ];
+
       document.getElementById('kpiGrid').innerHTML = kpis.map(k => `
         <div class="m3-card !p-4">
           <div class="text-[11px] font-medium text-[#6E7787]">${k.lbl}</div>
-          <div class="font-display num text-lg font-bold text-[#E6E9EF] mt-1">${k.val}</div>
+          <div class="font-display num text-lg font-bold ${k.valCls} mt-1">${k.val}</div>
           <div class="num text-[11.5px] text-[#9AA3B2] mt-0.5 truncate">${k.sub}</div>
         </div>
       `).join('');
@@ -1751,13 +2319,16 @@
         </div>
       `).join('');
 
-      // Story in Brief
+      // Story in Brief — 100% synced with every card above
+      const actualCalsNote = c.phaseAvgDailyCalories != null
+        ? ` so far averaging <strong class="num text-[#E6E9EF]">${f0(c.phaseAvgDailyCalories, ' kcal/day')}</strong>`
+        : '';
       document.getElementById('storyInBrief').innerHTML =
-        `Operating in <strong class="text-[#E6E9EF] font-semibold">${pName}</strong> at <strong class="num text-[#E6E9EF]">${f1(c.currentBodyWeight, ' kg')}</strong> ` +
-        `with an estimated TDEE of <strong class="num text-[#E6E9EF]">${f0(c.activeTdee, ' kcal')}</strong>. ` +
-        `Your daily target is <strong class="num" style="color:var(--accent);">${f0(c.targetDailyKcal, ' kcal/day')}</strong> ` +
-        `(${c.targetProteinG}g P · ${c.targetCarbsG}g C · ${c.targetFatG}g F), aiming for <strong class="num text-[#E6E9EF]">${fSign(c.targetRateMid, 2, ' kg/wk')}</strong>. ` +
-        `Since ${fmtNiceDate(state.settings.bulkStartDate)}, you have completed <strong class="num text-[#E6E9EF]">${c.completeBulkWeeks.length} full weeks</strong> (${state.dailyLogs.length} daily entries stored).`;
+        `Operating in <strong class="text-[#E6E9EF] font-semibold">${pName}</strong> (Day ${c.phaseDaysElapsed}, since ${fmtNiceDate(c.activePhaseStart)}) at <strong class="num text-[#E6E9EF]">${f1(c.currentBodyWeight, ' kg')}</strong> ` +
+        `(<strong class="num ${getChangeColor(heroNetVal, p, p === 'maintenance')}">${fSign(heroNetVal, 2, ' kg')}</strong> ${p === 'maintenance' ? 'vs anchor' : 'from start'}). ` +
+        `Your estimated daily burn is <strong class="num text-[#E6E9EF]">${f0(c.activeTdee, ' kcal')}</strong> (${c.tdeeSourceLabel}), giving a daily target of <strong class="num" style="color:var(--accent);">${f0(c.targetDailyKcal, ' kcal/day')}</strong> ` +
+        `(${c.targetProteinG}g P · ${c.targetCarbsG}g C · ${c.targetFatG}g F)${actualCalsNote}. ` +
+        `You’ve logged <strong class="num text-[#E6E9EF]">${pa.nutritionDays} food days</strong> across <strong class="num text-[#E6E9EF]">${c.activePhaseValidWeeks.length} full ${pLbl.toLowerCase()} week${c.activePhaseValidWeeks.length === 1 ? '' : 's'}</strong>.`;
     }
 
     function togglePlaybook() {
@@ -1772,6 +2343,11 @@
        TAB 2: DAILY LOG
        ===================================================================== */
     function renderDaily() {
+      const pLbl = phaseTitle(computed.activePhase);
+      const rpBtn = document.getElementById('dailyRangePhaseBtn');
+      const fpBtn = document.getElementById('dailyFilterActiveBtn');
+      if (rpBtn) rpBtn.textContent = pLbl === 'Maintenance' ? 'Maint' : pLbl;
+      if (fpBtn) fpBtn.textContent = `${pLbl} Phase`;
       renderDailyChart();
       renderDailyTable();
     }
@@ -1796,19 +2372,24 @@
       let rows = computed.daily.filter(d => isPos(d.weight));
       if (dailyRange === '30') rows = rows.slice(-30);
       else if (dailyRange === '90') rows = rows.slice(-90);
-      else if (dailyRange === 'phase') rows = rows.filter(d => d.date >= computed.activePhaseStart);
+      else if (dailyRange === 'phase') {
+        const phaseRows = rows.filter(d => d.date >= computed.activePhaseStart);
+        rows = phaseRows.length >= 2 ? phaseRows : rows.slice(-14);
+      }
 
       const accent = getCssVar('--accent') || '#80D8A6';
+      const p = computed.activePhase, pLbl = phaseTitle(p);
       destroyChart('dailyWeight');
       const goalVal = computed.phaseGoalWeight;
+      const goalLbl = p === 'maintenance' ? `Anchor (${goalVal.toFixed(1)} kg)` : `${pLbl} Goal (${goalVal.toFixed(1)} kg)`;
       charts.dailyWeight = new Chart(document.getElementById('dailyWeightChart'), {
         type: 'line',
         data: {
           labels: rows.map(r => r.date.slice(5)),
           datasets: [
             { label: 'Scale Weight', data: rows.map(r => r.weight), borderColor: 'rgba(154,163,178,0.4)', borderWidth: 1.4, pointRadius: rows.length > 60 ? 0 : 2.5, tension: 0.2 },
-            { label: '7-Day EMA', data: rows.map(r => r.emaWeight), borderColor: accent, borderWidth: 2.6, pointRadius: 0, tension: 0.35 },
-            { label: `Goal (${goalVal.toFixed(1)} kg)`, data: rows.map(() => goalVal), borderColor: 'rgba(252,211,77,0.5)', borderDash: [6, 6], borderWidth: 1.4, pointRadius: 0 }
+            { label: '7-Day Trend', data: rows.map(r => r.emaWeight), borderColor: accent, borderWidth: 2.6, pointRadius: 0, tension: 0.35 },
+            { label: goalLbl, data: rows.map(() => goalVal), borderColor: 'rgba(252,211,77,0.55)', borderDash: [6, 6], borderWidth: 1.4, pointRadius: 0 }
           ]
         },
         options: baseChartOpts()
@@ -1817,6 +2398,7 @@
 
     function renderDailyTable() {
       const q = (document.getElementById('dailySearch').value || '').trim().toLowerCase();
+      const p = computed.activePhase;
       let rows = [...computed.daily].reverse();
       if (dailyFilter === 'active') rows = rows.filter(r => r.date >= computed.activePhaseStart);
       if (dailyFilter === 'bulk') rows = rows.filter(r => r.date >= state.settings.bulkStartDate);
@@ -1827,7 +2409,12 @@
 
       document.getElementById('dailyCountBadge').textContent = `${rows.length} rows`;
       document.getElementById('dailyTableBody').innerHTML = rows.map(r => {
-        const dCol = r.dailyChange == null ? 'text-[#6E7787]' : r.dailyChange > 0 ? 'text-[#6EE7B7]' : r.dailyChange < 0 ? 'text-[#FDA4AF]' : 'text-[#9AA3B2]';
+        let dCol = 'text-[#6E7787]';
+        if (r.dailyChange != null) {
+          if (p === 'cut') dCol = r.dailyChange < 0 ? 'text-[#6EE7B7]' : r.dailyChange > 0.3 ? 'text-[#FDA4AF]' : 'text-[#9AA3B2]';
+          else if (p === 'maintenance') dCol = Math.abs(r.dailyChange) <= 0.3 ? 'text-[#6EE7B7]' : 'text-[#FCD34D]';
+          else dCol = r.dailyChange > 0 ? 'text-[#6EE7B7]' : r.dailyChange < 0 ? 'text-[#FDA4AF]' : 'text-[#9AA3B2]';
+        }
         return `<tr class="cursor-pointer" onclick="openQuickLogSheet('${r.date}')">
           <td class="sticky-col font-display font-semibold text-[#E6E9EF]">${r.date}</td>
           <td class="text-[#9AA3B2]">${r.day}</td>
@@ -1846,28 +2433,97 @@
     }
 
     /* =====================================================================
-       TAB 3: WEEKLY
+       TAB 3: WEEKLY (PHASE-ADAPTIVE: BULK / MAINTENANCE / CUT)
        ===================================================================== */
+    function phaseTitle(p) {
+      return p === 'cut' ? 'Cut' : p === 'maintenance' ? 'Maintenance' : 'Bulk';
+    }
+
+    function setWeeklyScope(scope) {
+      weeklyScope = scope;
+      document.querySelectorAll('.ws-btn').forEach(b => b.classList.toggle('active', b.dataset.ws === scope));
+      renderWeekly();
+    }
+
+    function getChangeColor(val, phase, isAnchorDiff = false) {
+      if (val == null || isNaN(val)) return 'text-[#9AA3B2]';
+      if (phase === 'cut') {
+        if (val < -0.05) return 'text-[#6EE7B7]';
+        if (val > 0.05) return 'text-[#FDA4AF]';
+        return 'text-[#FCD34D]';
+      }
+      if (phase === 'maintenance') {
+        const tol = isAnchorDiff ? 0.5 : 0.15;
+        if (Math.abs(val) <= tol) return 'text-[#6EE7B7]';
+        if (Math.abs(val) <= tol * 2) return 'text-[#FCD34D]';
+        return 'text-[#FDA4AF]';
+      }
+      // Bulk
+      if (val > 0.02) return 'text-[#6EE7B7]';
+      if (val < -0.02) return 'text-[#FDA4AF]';
+      return 'text-[#9AA3B2]';
+    }
+
     function renderWeekly() {
+      const c = computed, p = c.activePhase, pLbl = phaseTitle(p);
+      document.querySelectorAll('.ws-btn').forEach(b => b.classList.toggle('active', b.dataset.ws === weeklyScope));
+
+      document.getElementById('weeklyPhasePill').textContent = `${pLbl.toUpperCase()} MODE`;
+      document.getElementById('weeklyPhaseRange').textContent = weeklyScope === 'phase'
+        ? `Since ${fmtNiceDate(c.activePhaseStart)} · ${c.activePhaseAllWeeks.length} wk${c.activePhaseAllWeeks.length === 1 ? '' : 's'}`
+        : `All Time · ${c.weeks.length} weeks`;
+      document.getElementById('weeklyAnchorWarnBtn').classList.toggle('hidden', c.phaseStartIsExplicit);
+
+      // Update dynamic table headers for Weekly Summary
+      document.getElementById('wkColChange').textContent = p === 'bulk' ? 'Wk Gain' : 'Wk Change';
+      document.getElementById('wkColTotal').textContent = p === 'bulk' ? 'Bulk Total' : p === 'cut' ? 'Cut Total' : 'vs Anchor';
+      document.getElementById('wkColRolling').textContent = '4-Wk Pace';
+
       renderWeeklyMainChart();
       renderWeeklyInsights();
-      const c = computed;
-      document.getElementById('weeklyTableBody').innerHTML = [...c.weeks].reverse().map(w => {
-        const sMap = { 'Target surplus': 'chip-emerald', 'High surplus': 'chip-amber', 'Maintenance': 'chip-cyan', 'Deficit': 'chip-rose', 'Pre-bulk': 'chip-tonal', 'Incomplete': 'chip-tonal', 'Baseline': 'chip-cyan' };
-        const calSub = (w.calDaysLogged > 0 && w.calDaysLogged < 7) ? `<div class="text-[10px] text-[#6E7787]">${f0(w.avgLoggedDayCalories)}/log d</div>` : '';
+
+      const rowsToRender = weeklyScope === 'phase' ? c.activePhaseAllWeeks : c.weeks;
+      const tbody = document.getElementById('weeklyTableBody');
+      if (!rowsToRender.length) {
+        tbody.innerHTML = `<tr><td colspan="12" class="text-center text-[#9AA3B2] py-6">No weeks logged in ${pLbl} yet — tap <strong>Set Start Date</strong> or switch to <strong>All Time</strong>.</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = [...rowsToRender].reverse().map(w => {
+        const usePhaseSlice = weeklyScope === 'phase' && w.isSplitTransitionWeek;
+        const daysTxt = usePhaseSlice ? `${w.phaseWeightsLogged}d (${pLbl.toLowerCase()})` : `${w.weightsLogged}/7`;
+        const wtVal = usePhaseSlice ? w.phaseAvgWeight : w.avgWeight;
+        const chgVal = weeklyScope === 'phase' ? w.phaseWeeklyChange : w.weeklyGain;
+        const totVal = w.inActivePhase ? w.phaseTotalChange : (weeklyScope === 'all' && p === 'bulk' ? w.totalBulkGain : null);
+        const rollVal = weeklyScope === 'phase' ? w.phaseRolling4WkGain : w.rolling4WkGain;
+        const rollCnt = weeklyScope === 'phase' ? w.phaseRolling4WkCount : w.rolling4WkCount;
+        const calVal = usePhaseSlice ? w.phaseEffDailyCalories : w.effDailyCalories;
+        const calDays = usePhaseSlice ? w.phaseCalDaysLogged : w.calDaysLogged;
+        const carbVal = usePhaseSlice ? w.phaseAvgCarbs : w.avgCarbs;
+        const protVal = usePhaseSlice ? w.phaseAvgProtein : w.avgProtein;
+        const fatVal = usePhaseSlice ? w.phaseAvgFat : w.avgFat;
+        const fibVal = usePhaseSlice ? w.phaseAvgFibre : w.avgFibre;
+
+        const calSub = (calDays > 0 && (usePhaseSlice || calDays < 7))
+          ? `<div class="text-[10px] text-[#6E7787]">${calDays}d logged</div>` : '';
+        const chgCol = getChangeColor(chgVal, p, false);
+        const totCol = w.inActivePhase ? getChangeColor(totVal, p, p === 'maintenance') : 'text-[#6E7787]';
+        const paceTag = (rollVal != null && rollCnt < 4)
+          ? `<span class="text-[10px] text-[#6E7787] ml-0.5">(${rollCnt}w)</span>` : '';
+
         return `<tr>
-          <td class="sticky-col font-display font-semibold text-[#E6E9EF]">${w.weekStarting}</td>
-          <td class="text-[#9AA3B2]">${w.weightsLogged}/7</td>
-          <td class="font-bold text-[#E6E9EF]">${f2(w.avgWeight)}</td>
-          <td class="${w.weeklyGain > 0 ? 'text-[#6EE7B7]' : w.weeklyGain < 0 ? 'text-[#FDA4AF]' : 'text-[#9AA3B2]'}">${fSign(w.weeklyGain, 2)}</td>
-          <td style="color:var(--accent);">${fSign(w.totalBulkGain, 2)}</td>
-          <td class="text-[#7DD3FC]">${fSign(w.rolling4WkGain, 2)}</td>
-          <td><span class="m3-chip ${sMap[w.targetStatus] || 'chip-tonal'} !py-1 !px-2.5 !text-[11px]">${w.targetStatus}</span></td>
-          <td><div>${f0(w.avgDailyCalories)}</div>${calSub}</td>
-          <td class="text-[#9AA3B2]">${f0(w.avgCarbs)}</td>
-          <td class="text-[#7DD3FC]">${f0(w.avgProtein)}</td>
-          <td class="text-[#FCD34D]">${f0(w.avgFat)}</td>
-          <td class="text-[#9AA3B2]">${f1(w.avgFibre)}</td>
+          <td class="sticky-col font-display font-semibold text-[#E6E9EF]">${usePhaseSlice ? c.activePhaseStart : w.weekStarting}</td>
+          <td class="text-[#9AA3B2]">${daysTxt}</td>
+          <td class="font-bold text-[#E6E9EF]">${f2(wtVal)}</td>
+          <td class="${chgCol} font-semibold">${fSign(chgVal, 2)}</td>
+          <td class="${totCol} font-semibold">${fSign(totVal, 2)}</td>
+          <td class="text-[#7DD3FC]">${fSign(rollVal, 2)}${paceTag}</td>
+          <td><span class="m3-chip ${w.phaseTone} !py-1 !px-2.5 !text-[11px]">${w.phaseStatus}</span></td>
+          <td><div>${f0(calVal)}</div>${calSub}</td>
+          <td class="text-[#9AA3B2]">${f0(carbVal)}</td>
+          <td class="text-[#7DD3FC]">${f0(protVal)}</td>
+          <td class="text-[#FCD34D]">${f0(fatVal)}</td>
+          <td class="text-[#9AA3B2]">${f1(fibVal)}</td>
         </tr>`;
       }).join('');
     }
@@ -1882,7 +2538,21 @@
 
     function renderWeeklyMainChart() {
       if (typeof Chart === 'undefined') return;
-      const wValid = computed.weeks.filter(w => w.avgWeight != null);
+      const c = computed, pLbl = phaseTitle(c.activePhase);
+      let wValid = (weeklyScope === 'phase' ? c.activePhaseAllWeeks : c.weeks).filter(w => w.avgWeight != null);
+      let subNote = weeklyScope === 'phase'
+        ? `${pLbl} phase weeks · Dashed line = ${f0(c.targetDailyKcal)} kcal daily target`
+        : `Full timeline · Dashed line = ${f0(c.targetDailyKcal)} kcal current target`;
+
+      if (weeklyScope === 'phase' && wValid.length < 2) {
+        wValid = c.weeks.filter(w => w.avgWeight != null).slice(-6);
+        subNote = `Early ${pLbl.toLowerCase()} — showing last ${wValid.length} wks for context · Target ${f0(c.targetDailyKcal)} kcal`;
+      }
+      if (weeklyChartView === 'macros') {
+        subNote = weeklyScope === 'phase' ? `${pLbl} weekly daily macro averages` : 'All-time weekly daily macro averages';
+      }
+      document.getElementById('weeklyChartSub').textContent = subNote;
+
       const accent = getCssVar('--accent') || '#80D8A6';
       destroyChart('weeklyMain');
       if (weeklyChartView === 'wc') {
@@ -1891,8 +2561,9 @@
           data: {
             labels: wValid.map(w => w.weekStarting.slice(5)),
             datasets: [
-              { type: 'line', label: 'Avg Weight (kg)', data: wValid.map(w => w.avgWeight), borderColor: accent, backgroundColor: accent, yAxisID: 'y', borderWidth: 2.4, pointRadius: 2.5, tension: 0.3 },
-              { type: 'bar', label: 'Avg Daily kcal', data: wValid.map(w => w.avgDailyCalories), backgroundColor: 'rgba(125,211,252,0.22)', borderColor: 'rgba(125,211,252,0.65)', borderWidth: 1, yAxisID: 'y1', borderRadius: 6 }
+              { type: 'line', label: 'Avg Weight (kg)', data: wValid.map(w => (weeklyScope === 'phase' && w.isSplitTransitionWeek) ? w.phaseAvgWeight : w.avgWeight), borderColor: accent, backgroundColor: accent, yAxisID: 'y', borderWidth: 2.5, pointRadius: 3, tension: 0.3 },
+              { type: 'line', label: `Target (${f0(c.targetDailyKcal)} kcal)`, data: wValid.map(() => c.targetDailyKcal), borderColor: 'rgba(252,211,77,0.65)', borderDash: [5, 5], borderWidth: 1.5, pointRadius: 0, yAxisID: 'y1' },
+              { type: 'bar', label: 'Avg Daily kcal', data: wValid.map(w => (weeklyScope === 'phase' && w.isSplitTransitionWeek) ? w.phaseEffDailyCalories : w.effDailyCalories), backgroundColor: 'rgba(125,211,252,0.22)', borderColor: 'rgba(125,211,252,0.65)', borderWidth: 1, yAxisID: 'y1', borderRadius: 6 }
             ]
           },
           options: {
@@ -1912,9 +2583,9 @@
           data: {
             labels: wValid.map(w => w.weekStarting.slice(5)),
             datasets: [
-              { label: 'Carbs (g)', data: wValid.map(w => w.avgCarbs), borderColor: '#9AA3B2', borderWidth: 2, pointRadius: 1.5, tension: 0.3 },
-              { label: 'Protein (g)', data: wValid.map(w => w.avgProtein), borderColor: '#7DD3FC', borderWidth: 2.2, pointRadius: 1.5, tension: 0.3 },
-              { label: 'Fat (g)', data: wValid.map(w => w.avgFat), borderColor: '#FCD34D', borderWidth: 2, pointRadius: 1.5, tension: 0.3 }
+              { label: 'Carbs (g)', data: wValid.map(w => w.avgCarbs), borderColor: '#9AA3B2', borderWidth: 2, pointRadius: 2, tension: 0.3 },
+              { label: 'Protein (g)', data: wValid.map(w => w.avgProtein), borderColor: '#7DD3FC', borderWidth: 2.3, pointRadius: 2, tension: 0.3 },
+              { label: 'Fat (g)', data: wValid.map(w => w.avgFat), borderColor: '#FCD34D', borderWidth: 2, pointRadius: 2, tension: 0.3 }
             ]
           },
           options: baseChartOpts()
@@ -1925,78 +2596,449 @@
     function setWeeklyInsightView(v) {
       weeklyInsightView = v;
       document.querySelectorAll('.wi-btn').forEach(b => b.classList.toggle('active', b.dataset.wi === v));
+      document.getElementById('weeklyInsightTarget').classList.toggle('hidden', v !== 'target');
       document.getElementById('weeklyInsightCmp').classList.toggle('hidden', v !== 'cmp');
       document.getElementById('weeklyInsightStatus').classList.toggle('hidden', v !== 'status');
     }
 
     function renderWeeklyInsights() {
-      const c = computed, pre = c.preBulkWeeks, blk = c.completeBulkWeeks;
-      const cmp = [
-        { m: 'Avg Daily Calories', p: mean(pre.map(w => w.avgDailyCalories).filter(Boolean)), b: c.bulkAvgDailyCalories, fmt: v => f0(v, ' kcal'), dfmt: v => fSign(v, 0, ' kcal'), note: 'Drives surplus' },
-        { m: 'Avg Weekly Gain', p: mean(pre.map(w => w.weeklyGain).filter(v => v != null)), b: c.avgWeeklyPace, fmt: v => fSign(v, 2, ' kg'), dfmt: v => fSign(v, 2, ' kg'), note: 'Bulk tissue rate' },
-        { m: 'Avg Daily Carbs', p: mean(pre.map(w => w.avgCarbs).filter(Boolean)), b: c.bulkAvgCarbs, fmt: v => f0(v, ' g'), dfmt: v => fSign(v, 0, ' g'), note: 'Training fuel' },
-        { m: 'Avg Daily Protein', p: mean(pre.map(w => w.avgProtein).filter(Boolean)), b: c.bulkAvgProtein, fmt: v => f0(v, ' g'), dfmt: v => fSign(v, 0, ' g'), note: 'Muscle floor' },
-        { m: 'Avg Daily Fibre', p: mean(pre.map(w => w.avgFibre).filter(Boolean)), b: c.bulkAvgFibre, fmt: v => f1(v, ' g'), dfmt: v => fSign(v, 1, ' g'), note: 'Gut health' }
+      const c = computed, p = c.activePhase, pLbl = phaseTitle(p);
+      document.getElementById('weeklyInsightsTitle').textContent = `${pLbl} Insights`;
+      document.getElementById('weeklyInsightsSub').textContent =
+        `How your actual ${pLbl.toLowerCase()} intake & weight trend stack up against your targets`;
+      document.getElementById('wiCompareBtn').textContent = p === 'bulk' ? 'Pre-Bulk' : 'vs Bulk';
+      document.getElementById('wiTargetColHdr').textContent = `${pLbl} Goal`;
+
+      // 1) vs Target Table (No clipped 5th column — plain-English note tucked cleanly under metric name!)
+      const calDiff = c.phaseAvgDailyCalories != null ? (c.phaseAvgDailyCalories - c.targetDailyKcal) : null;
+      const paceDiff = c.phaseAvgWeeklyPace != null ? (c.phaseAvgWeeklyPace - c.targetRateMid) : null;
+      const protDiff = c.phaseAvgProtein != null ? (c.phaseAvgProtein - c.targetProteinG) : null;
+      const carbDiff = c.phaseAvgCarbs != null ? (c.phaseAvgCarbs - c.targetCarbsG) : null;
+      const fibDiff = c.phaseAvgFibre != null ? (c.phaseAvgFibre - c.targetFibreG) : null;
+
+      const calNote = calDiff == null ? 'Log food days in this phase'
+        : Math.abs(calDiff) <= 100 ? 'Right on your daily calorie goal'
+        : p === 'cut'
+          ? (calDiff > 100 ? 'Eating above cut target — slows fat loss' : 'Running deeper deficit than planned')
+          : p === 'bulk'
+            ? (calDiff < -100 ? 'Under-eating your surplus goal' : 'Slightly over bulk calorie goal')
+            : (calDiff > 100 ? 'Creeping above maintenance' : 'Eating slightly below maintenance');
+
+      const paceNote = paceDiff == null ? 'Need 1+ valid week (5+ weigh-ins)'
+        : p === 'cut'
+          ? (c.phaseAvgWeeklyPace <= -0.20 && c.phaseAvgWeeklyPace >= -0.60 ? 'Healthy fat-loss pace' : c.phaseAvgWeeklyPace < -0.60 ? 'Dropping fast — watch muscle/energy' : 'Slower than planned cut rate')
+          : p === 'bulk'
+            ? (c.phaseAvgWeeklyPace >= 0.05 && c.phaseAvgWeeklyPace <= 0.30 ? 'Clean lean-gaining pace' : c.phaseAvgWeeklyPace > 0.30 ? 'Gaining faster than lean target' : 'Scale moving slowly')
+            : (Math.abs(c.phaseAvgWeeklyPace) <= 0.15 ? 'Weight holding rock-steady' : 'Drifting off maintenance pace');
+
+      const protNote = protDiff == null ? 'Muscle retention & growth anchor'
+        : protDiff >= -10 ? 'Hitting your muscle-retention floor'
+        : 'Below protein target — prioritize lean protein';
+
+      const fibNote = fibDiff == null ? 'Supports digestion & fullness'
+        : fibDiff >= -4 ? 'Solid daily fibre intake'
+        : 'Low fibre — add oats, fruit, or veg for fullness';
+
+      const diffColor = (val, kind) => {
+        if (val == null) return 'text-[#6E7787]';
+        if (kind === 'cal') {
+          if (Math.abs(val) <= 100) return 'text-[#6EE7B7]';
+          if (p === 'cut') return val > 100 ? 'text-[#FDA4AF]' : 'text-[#7DD3FC]';
+          if (p === 'bulk') return val < -100 ? 'text-[#FCD34D]' : 'text-[#6EE7B7]';
+          return 'text-[#FCD34D]';
+        }
+        if (kind === 'pace') return getChangeColor(c.phaseAvgWeeklyPace, p, false);
+        if (kind === 'prot' || kind === 'fib') return val >= -5 ? 'text-[#6EE7B7]' : 'text-[#FCD34D]';
+        return 'text-[#9AA3B2]';
+      };
+
+      const targetRows = [
+        { m: 'Daily Calories', note: calNote, tgt: f0(c.targetDailyKcal, ' kcal'), act: f0(c.phaseAvgDailyCalories, ' kcal'), diff: fSign(calDiff, 0, ' kcal'), col: diffColor(calDiff, 'cal') },
+        { m: 'Weekly Scale Pace', note: paceNote, tgt: fSign(c.targetRateMid, 2, ' kg/wk'), act: fSign(c.phaseAvgWeeklyPace, 2, ' kg/wk'), diff: fSign(paceDiff, 2, ' kg'), col: diffColor(paceDiff, 'pace') },
+        { m: 'Daily Protein', note: protNote, tgt: `${c.targetProteinG} g`, act: f0(c.phaseAvgProtein, ' g'), diff: fSign(protDiff, 0, ' g'), col: diffColor(protDiff, 'prot') },
+        { m: 'Daily Carbs', note: 'Main training fuel', tgt: `${c.targetCarbsG} g`, act: f0(c.phaseAvgCarbs, ' g'), diff: fSign(carbDiff, 0, ' g'), col: diffColor(carbDiff, 'carb') },
+        { m: 'Daily Fibre', note: fibNote, tgt: `${c.targetFibreG} g`, act: f1(c.phaseAvgFibre, ' g'), diff: fSign(fibDiff, 1, ' g'), col: diffColor(fibDiff, 'fib') }
       ];
-      document.getElementById('preVsBulkBody').innerHTML = cmp.map(r => {
-        const diff = (r.b != null && r.p != null) ? (r.b - r.p) : null;
+
+      document.getElementById('targetVsActualBody').innerHTML = targetRows.map(r => `
+        <tr>
+          <td class="!whitespace-normal min-w-[140px]">
+            <div class="font-display font-semibold text-[#E6E9EF]">${r.m}</div>
+            <div class="text-[11px] text-[#9AA3B2] leading-snug mt-0.5">${r.note}</div>
+          </td>
+          <td class="text-[#9AA3B2]">${r.tgt}</td>
+          <td class="font-bold text-[#E6E9EF]">${r.act}</td>
+          <td class="${r.col} font-semibold">${r.diff}</td>
+        </tr>
+      `).join('');
+
+      // 2) Phase Comparison Table (Pre-Bulk vs Bulk OR Bulk vs Cut OR Bulk vs Maint)
+      const priorWeeks = p === 'bulk' ? c.preBulkWeeks : c.completeBulkWeeks;
+      document.getElementById('wiCmpPriorHdr').textContent = p === 'bulk' ? 'Pre-Bulk' : 'Bulk Avg';
+      document.getElementById('wiCmpCurrHdr').textContent = p === 'bulk' ? 'Bulk Avg' : `${pLbl} Avg`;
+
+      const pCals = p === 'bulk' ? mean(priorWeeks.map(w => w.effDailyCalories).filter(Boolean)) : c.bulkAvgDailyCalories;
+      const cCals = p === 'bulk' ? c.bulkAvgDailyCalories : c.phaseAvgDailyCalories;
+      const pGain = p === 'bulk' ? mean(priorWeeks.map(w => w.weeklyGain).filter(v => v != null)) : c.avgWeeklyPace;
+      const cGain = p === 'bulk' ? c.avgWeeklyPace : c.phaseAvgWeeklyPace;
+      const pCarb = p === 'bulk' ? mean(priorWeeks.map(w => w.avgCarbs).filter(Boolean)) : c.bulkAvgCarbs;
+      const cCarb = p === 'bulk' ? c.bulkAvgCarbs : c.phaseAvgCarbs;
+      const pProt = p === 'bulk' ? mean(priorWeeks.map(w => w.avgProtein).filter(Boolean)) : c.bulkAvgProtein;
+      const cProt = p === 'bulk' ? c.bulkAvgProtein : c.phaseAvgProtein;
+      const pFib = p === 'bulk' ? mean(priorWeeks.map(w => w.avgFibre).filter(Boolean)) : c.bulkAvgFibre;
+      const cFib = p === 'bulk' ? c.bulkAvgFibre : c.phaseAvgFibre;
+
+      const cmpRows = [
+        { m: 'Avg Daily Calories', note: p === 'cut' ? 'Deficit size vs. your bulk' : p === 'maintenance' ? 'Food drop to hold weight' : 'Surplus step-up from pre-bulk', a: pCals, b: cCals, fmt: v => f0(v, ' kcal'), dfmt: v => fSign(v, 0, ' kcal') },
+        { m: 'Avg Weekly Change', note: p === 'cut' ? 'Rate shift from gaining to losing' : p === 'maintenance' ? 'Flattening the scale trend' : 'Lean mass gaining rate', a: pGain, b: cGain, fmt: v => fSign(v, 2, ' kg'), dfmt: v => fSign(v, 2, ' kg') },
+        { m: 'Avg Daily Carbs', note: 'Main lever adjusted between phases', a: pCarb, b: cCarb, fmt: v => f0(v, ' g'), dfmt: v => fSign(v, 0, ' g') },
+        { m: 'Avg Daily Protein', note: 'Keep steady or higher when cutting', a: pProt, b: cProt, fmt: v => f0(v, ' g'), dfmt: v => fSign(v, 0, ' g') },
+        { m: 'Avg Daily Fibre', note: 'Higher fibre helps cut hunger', a: pFib, b: cFib, fmt: v => f1(v, ' g'), dfmt: v => fSign(v, 1, ' g') }
+      ];
+
+      document.getElementById('preVsBulkBody').innerHTML = cmpRows.map(r => {
+        const diff = (r.b != null && r.a != null) ? (r.b - r.a) : null;
         return `<tr>
-          <td class="font-display font-semibold text-[#E6E9EF]">${r.m}</td>
-          <td class="text-[#9AA3B2]">${r.fmt(r.p)}</td>
+          <td class="!whitespace-normal min-w-[140px]">
+            <div class="font-display font-semibold text-[#E6E9EF]">${r.m}</div>
+            <div class="text-[11px] text-[#9AA3B2] leading-snug mt-0.5">${r.note}</div>
+          </td>
+          <td class="text-[#9AA3B2]">${r.fmt(r.a)}</td>
           <td class="font-bold text-[#E6E9EF]">${r.fmt(r.b)}</td>
-          <td class="${diff > 0 ? 'text-[#6EE7B7]' : 'text-[#FCD34D]'} font-semibold">${r.dfmt(diff)}</td>
-          <td class="text-[#9AA3B2] text-xs">${r.note}</td>
+          <td class="text-[#7DD3FC] font-semibold">${r.dfmt(diff)}</td>
         </tr>`;
       }).join('');
 
-      const statuses = [
-        { name: 'Target surplus', col: '#6EE7B7' },
-        { name: 'High surplus', col: '#FCD34D' },
-        { name: 'Maintenance', col: '#7DD3FC' },
-        { name: 'Deficit', col: '#FDA4AF' }
-      ];
-      const totalC = blk.length || 1;
-      document.getElementById('weeklyInsightStatus').innerHTML = statuses.map(st => {
-        const cnt = blk.filter(w => w.targetStatus === st.name).length;
-        const pct = Math.round((cnt / totalC) * 100);
-        return `<div>
-          <div class="flex justify-between text-xs mb-1.5">
-            <span class="font-display font-semibold" style="color:${st.col};">${st.name}</span>
-            <span class="num text-[#9AA3B2]">${cnt} wks (${pct}%)</span>
-          </div>
-          <div class="h-2 bg-[#22262F] rounded-full overflow-hidden">
-            <div class="h-full rounded-full transition-all duration-300" style="width:${pct}%; background:${st.col};"></div>
-          </div>
-        </div>`;
-      }).join('');
+      // 3) Phase-Adaptive Week Status Breakdown
+      const statusDefs = p === 'cut'
+        ? [
+            { name: 'On Target', col: '#6EE7B7', desc: 'Losing fat right in your target range' },
+            { name: 'Fast Cut', col: '#FCD34D', desc: 'Faster than target — watch strength & recovery' },
+            { name: 'Stalled / Flat', col: '#FCD34D', desc: 'Little or no weekly scale drop' },
+            { name: 'Weight Up', col: '#FDA4AF', desc: 'Scale crept up vs. prior week' }
+          ]
+        : p === 'maintenance'
+          ? [
+              { name: 'Locked In', col: '#6EE7B7', desc: 'Steady weight inside your ±0.5 kg anchor band' },
+              { name: 'Off Anchor', col: '#7DD3FC', desc: 'Holding flat, just outside your anchor band' },
+              { name: 'Slight Gain', col: '#FCD34D', desc: 'Mild upward creep (+0.15 to +0.30 kg)' },
+              { name: 'Slight Drop', col: '#FCD34D', desc: 'Mild downward drift (-0.15 to -0.30 kg)' },
+              { name: 'Drifting Up', col: '#FDA4AF', desc: 'Gaining > +0.30 kg/wk' },
+              { name: 'Drifting Down', col: '#FDA4AF', desc: 'Losing > -0.30 kg/wk' }
+            ]
+          : [
+              { name: 'On Target', col: '#6EE7B7', desc: 'Clean lean-bulk weekly gain' },
+              { name: 'Fast Gain', col: '#FCD34D', desc: 'Above target surplus rate' },
+              { name: 'Flat / Maint', col: '#7DD3FC', desc: 'Holding near maintenance' },
+              { name: 'Lost Weight', col: '#FDA4AF', desc: 'Weekly average dipped down' }
+            ];
+
+      const validPhaseWks = c.activePhaseValidWeeks;
+      const statusContainer = document.getElementById('weeklyInsightStatus');
+      if (!validPhaseWks.length) {
+        statusContainer.innerHTML = `<div class="m3-tile text-xs text-[#9AA3B2]">Complete at least 1 valid week (5+ weigh-ins) in <strong>${pLbl}</strong> to see your weekly hit-rate breakdown.</div>`;
+      } else {
+        const totalC = validPhaseWks.length;
+        statusContainer.innerHTML = statusDefs.map(st => {
+          const cnt = validPhaseWks.filter(w => w.phaseStatus === st.name).length;
+          const pct = Math.round((cnt / totalC) * 100);
+          return `<div>
+            <div class="flex justify-between items-baseline text-xs mb-1">
+              <span class="font-display font-semibold" style="color:${st.col};">${st.name}</span>
+              <span class="num text-[#9AA3B2]">${cnt} / ${totalC} wks (${pct}%)</span>
+            </div>
+            <div class="text-[11px] text-[#6E7787] mb-1.5">${st.desc}</div>
+            <div class="h-2 bg-[#22262F] rounded-full overflow-hidden">
+              <div class="h-full rounded-full transition-all duration-300" style="width:${pct}%; background:${st.col};"></div>
+            </div>
+          </div>`;
+        }).join('');
+      }
+
+      setWeeklyInsightView(weeklyInsightView);
     }
 
     /* =====================================================================
-       TAB 4: ANALYTICS
+       TAB 4: ANALYTICS (JARGON-FREE + PHASE-ADAPTIVE + TRUE METABOLISM)
        ===================================================================== */
+    function setAnalyticsScope(scope) {
+      analyticsScope = scope;
+      document.querySelectorAll('.as-btn').forEach(b => b.classList.toggle('active', b.dataset.as === scope));
+      renderAnalytics();
+    }
+
+    function setWeekdayMode(mode) {
+      weekdayCompareMode = mode;
+      document.querySelectorAll('.wm-btn').forEach(b => b.classList.toggle('active', b.dataset.wm === mode));
+      renderWeekdayEatingPattern();
+    }
+
+    function consistencyLabel(cv) {
+      if (cv == null) return { text: 'Need Data', tone: 'text-[#6E7787]' };
+      if (cv < 0.08) return { text: 'Rock Solid', tone: 'text-[#6EE7B7]' };
+      if (cv < 0.15) return { text: 'Steady', tone: 'text-[#6EE7B7]' };
+      if (cv < 0.22) return { text: 'Moderate Swing', tone: 'text-[#FCD34D]' };
+      return { text: 'Up & Down', tone: 'text-[#FDA4AF]' };
+    }
+
     function renderAnalytics() {
-      const c = computed;
+      const c = computed, p = c.activePhase, pLbl = phaseTitle(p);
+      const a = c.analyticsByScope[analyticsScope] || c.analyticsByScope.phase;
+
+      document.querySelectorAll('.as-btn').forEach(b => b.classList.toggle('active', b.dataset.as === analyticsScope));
+      document.getElementById('analyticsPhasePill').textContent = `${pLbl.toUpperCase()} MODE`;
+      document.getElementById('analyticsPhaseRange').textContent = analyticsScope === 'phase'
+        ? `Since ${fmtNiceDate(c.activePhaseStart)} · ${a.nutritionDays} food days`
+        : `All Time · ${a.nutritionDays} food days`;
+      document.getElementById('analyticsAnchorWarnBtn').classList.toggle('hidden', c.phaseStartIsExplicit);
+
+      // 1) 4 Jargon-Free Consistency KPI Cards
+      const calRate = consistencyLabel(a.calorieCV);
+      const trackPct = a.totalDaysInSpan > 0 ? Math.round((a.nutritionDays / a.totalDaysInSpan) * 100) : 0;
+      const protHitPct = a.protDays > 0 ? Math.round((a.proteinHits / a.protDays) * 100) : null;
+      const fibStatus = a.fibMean == null ? 'No fibre logged'
+        : a.fibMean >= c.targetFibreG - 3 ? `On target · ±${f0(a.fibStd)}g/d`
+        : `Short by ${Math.round(c.targetFibreG - a.fibMean)}g/d · ±${f0(a.fibStd)}g`;
+
       const akpis = [
-        { lbl: 'Bulk Nutrition Days', val: c.bulkNutritionDays, sub: 'Logged kcal > 0' },
-        { lbl: 'Calorie CV', val: c.calorieCV != null ? (c.calorieCV * 100).toFixed(1) + '%' : '--', sub: 'Lower = steadier' },
-        { lbl: 'Protein CV', val: c.proteinCV != null ? (c.proteinCV * 100).toFixed(1) + '%' : '--', sub: 'Daily stability' },
-        { lbl: 'Fibre CV', val: c.fibreCV != null ? (c.fibreCV * 100).toFixed(1) + '%' : '--', sub: `Target ${c.targetFibreG}g/d` }
+        {
+          lbl: analyticsScope === 'phase' ? `${pLbl} Days Logged` : 'All Days Logged',
+          val: a.nutritionDays,
+          valCls: 'text-[#E6E9EF]',
+          sub: a.totalDaysInSpan > 0 ? `${trackPct}% of ${a.totalDaysInSpan}d tracked` : 'Log daily food'
+        },
+        {
+          lbl: 'Calorie Consistency',
+          val: calRate.text,
+          valCls: calRate.tone,
+          sub: a.calStd != null ? `±${f0(a.calStd)} kcal/day swing` : 'Need 2+ food days'
+        },
+        {
+          lbl: 'Protein Hit Rate',
+          val: a.protDays > 0 ? `${a.proteinHits}/${a.protDays} days` : '--',
+          valCls: protHitPct != null && protHitPct >= 75 ? 'text-[#6EE7B7]' : protHitPct != null && protHitPct >= 50 ? 'text-[#FCD34D]' : 'text-[#E6E9EF]',
+          sub: a.protMean != null ? `Avg ${f0(a.protMean)}g · ±${f0(a.protStd)}g` : `Goal ≥ ${Math.round(c.targetProteinG * 0.9)}g`
+        },
+        {
+          lbl: 'Daily Fibre',
+          val: a.fibMean != null ? `${a.fibMean.toFixed(0)}g / ${c.targetFibreG}g` : '--',
+          valCls: a.fibMean != null && a.fibMean >= c.targetFibreG - 4 ? 'text-[#6EE7B7]' : 'text-[#FCD34D]',
+          sub: fibStatus
+        }
       ];
+
       document.getElementById('analyticsKpiGrid').innerHTML = akpis.map(k => `
         <div class="m3-card !p-4">
           <div class="text-[11px] font-medium text-[#6E7787]">${k.lbl}</div>
-          <div class="font-display num text-xl font-bold text-[#E6E9EF] mt-1">${k.val}</div>
-          <div class="text-[11.5px] text-[#9AA3B2] mt-0.5">${k.sub}</div>
+          <div class="font-display num text-lg sm:text-xl font-bold ${k.valCls} mt-1 leading-tight">${k.val}</div>
+          <div class="text-[11.5px] text-[#9AA3B2] mt-1 leading-snug">${k.sub}</div>
         </div>
       `).join('');
 
-      document.getElementById('weekendDeltaBadge').textContent = `Wknd Δ: ${fSign(c.weekendDelta, 0, ' kcal')}`;
-      document.getElementById('heavyDaySub').textContent = c.heaviestDay
-        ? `Heaviest day: ${c.heaviestDay.day} (${f0(c.heaviestDay.avgCal, ' kcal')})` : '';
+      // 2) Metabolism & True Daily Burn
+      renderMetabolismCard();
 
-      const maxCal = Math.max(...c.weekdayProfile.map(w => w.avgCal || 0), 1);
-      document.getElementById('weekdayProfileBody').innerHTML = c.weekdayProfile.map(w => {
+      // 3) Calories vs Scale Trend
+      setCorrView(corrView);
+
+      // 4) Weekly Eating Pattern
+      renderWeekdayEatingPattern();
+
+      // 5) Scale Fluctuations & Tracking Accuracy (Plain English!)
+      const medSwing = a.scaleNoise.median;
+      const avgSwing = a.scaleNoise.mean;
+      document.getElementById('scaleNoiseBody').innerHTML = `
+        <div class="m3-tile">
+          <div class="text-[11px] text-[#9AA3B2]">Typical Daily Jump</div>
+          <div class="font-display text-base font-bold mt-1" style="color:var(--accent);">${medSwing != null ? '±' + medSwing.toFixed(2) + ' kg' : '--'}</div>
+          <div class="text-[11px] text-[#6E7787] mt-0.5">Normal water/food bounce</div>
+        </div>
+        <div class="m3-tile">
+          <div class="text-[11px] text-[#9AA3B2]">Average Daily Swing</div>
+          <div class="font-display text-base font-bold text-[#E6E9EF] mt-1">${avgSwing != null ? '±' + avgSwing.toFixed(2) + ' kg' : '--'}</div>
+          <div class="text-[11px] text-[#6E7787] mt-0.5">Ignore spikes under this</div>
+        </div>
+      `;
+
+      const reconPct = a.macroReconciliationPct != null ? (a.macroReconciliationPct * 100) : null;
+      const reconRating = reconPct == null ? 'Need logged macros'
+        : Math.abs(100 - reconPct) <= 5 ? 'Very clean food tracking'
+        : Math.abs(100 - reconPct) <= 10 ? 'Minor label rounding'
+        : 'Some entries missing macros';
+      document.getElementById('macroReconBody').innerHTML = `
+        <div class="m3-tile">
+          <div class="text-[11px] text-[#9AA3B2]">Macros Match Calories</div>
+          <div class="font-display text-base font-bold text-[#7DD3FC] mt-1">${reconPct != null ? reconPct.toFixed(1) + '%' : '--'}</div>
+          <div class="text-[11px] text-[#6E7787] mt-0.5">${reconRating}</div>
+        </div>
+        <div class="m3-tile">
+          <div class="text-[11px] text-[#9AA3B2]">Unexplained Gap</div>
+          <div class="font-display text-base font-bold text-[#FCD34D] mt-1">${fSign(a.avgReconciliationGap, 0, ' kcal/d')}</div>
+          <div class="text-[11px] text-[#6E7787] mt-0.5">Logged kcal minus 4C+4P+9F</div>
+        </div>
+      `;
+    }
+
+    function renderMetabolismCard() {
+      const c = computed, m = c.metabolism, p = c.activePhase, pLbl = phaseTitle(p);
+      const badge = document.getElementById('metaConfidenceBadge');
+      badge.className = `m3-chip ${m.confidenceTone}`;
+      badge.textContent = m.confidence;
+
+      const shiftVal = m.burnShiftVsRef != null
+        ? `${fSign(m.burnShiftVsRef, 0, ' kcal')} (${fSign(m.burnShiftPct, 1, '%')})`
+        : '--';
+      const shiftSub = m.refMeta
+        ? `vs. ${m.refLabel} (${f0(m.refMeta.burn)} kcal)`
+        : 'Need prior phase data to compare';
+
+      document.getElementById('metaTilesGrid').innerHTML = `
+        <div class="m3-tile">
+          <div class="text-[11px] text-[#9AA3B2]">Estimated True Burn</div>
+          <div class="font-display num text-xl font-extrabold mt-1" style="color:var(--accent);">${f0(m.currentBurn, ' kcal/d')}</div>
+          <div class="text-[11.5px] text-[#9AA3B2] mt-0.5 num">${f1(m.kcalPerKg, ' kcal/kg')} · ${c.tdeeSourceLabel}</div>
+        </div>
+        <div class="m3-tile">
+          <div class="text-[11px] text-[#9AA3B2]">Shift vs. ${m.refLabel}</div>
+          <div class="font-display num text-lg font-bold text-[#E6E9EF] mt-1">${shiftVal}</div>
+          <div class="text-[11.5px] text-[#9AA3B2] mt-0.5">${shiftSub}</div>
+        </div>
+        <div class="m3-tile">
+          <div class="text-[11px] text-[#9AA3B2]">Metabolic Adaptation</div>
+          <div class="mt-1"><span class="m3-chip ${m.adaptationTone} !py-1 !px-2.5 !text-[11px]">${m.adaptationTitle}</span></div>
+          <div class="text-[11px] text-[#9AA3B2] mt-1.5 leading-snug">${m.adaptationDesc}</div>
+        </div>
+      `;
+
+      document.getElementById('metaNoteBanner').innerHTML =
+        `<strong class="text-[#E6E9EF]">How accurate is this right now?</strong> ${m.reliabilityNote}`;
+
+      // Phase-by-phase burn comparison tiles
+      const phaseCards = [
+        {
+          lbl: 'Pre-Bulk Burn',
+          data: m.preBulkMeta,
+          empty: 'Not enough pre-bulk weeks'
+        },
+        {
+          lbl: 'Bulk Burn',
+          data: m.bulkMeta,
+          empty: 'Need 2+ valid bulk weeks'
+        },
+        {
+          lbl: p === 'bulk' ? 'Latest 3-Wk Burn' : `${pLbl} Observed Burn`,
+          data: p === 'bulk'
+            ? (m.validBurnWeeks.length ? { burn: m.validBurnWeeks[m.validBurnWeeks.length - 1].rollingBurn, kcalPerKg: c.currentBodyWeight ? m.validBurnWeeks[m.validBurnWeeks.length - 1].rollingBurn / c.currentBodyWeight : null, weeks: Math.min(3, m.validBurnWeeks.length) } : null)
+            : (m.currentPhaseMeta && m.currentPhaseMeta.weeks >= 2 ? m.currentPhaseMeta : null),
+          empty: `Locks in after 2–3 full ${pLbl.toLowerCase()} wks`
+        }
+      ];
+
+      document.getElementById('metaPhaseCompareRow').innerHTML = phaseCards.map(pc => `
+        <div class="rounded-[18px] p-3 bg-[#22262F]/70 border border-white/[0.04]">
+          <div class="text-[11px] text-[#6E7787] font-medium">${pc.lbl}</div>
+          ${pc.data
+            ? `<div class="font-display num text-sm font-bold text-[#E6E9EF] mt-0.5">${f0(pc.data.burn, ' kcal/d')}</div>
+               <div class="text-[11px] text-[#9AA3B2] num">${f1(pc.data.kcalPerKg, ' kcal/kg')} · ${pc.data.weeks} wk${pc.data.weeks === 1 ? '' : 's'}</div>`
+            : `<div class="text-xs text-[#6E7787] mt-1">${pc.empty}</div>`}
+        </div>
+      `).join('');
+
+      // Render Rolling Burn vs Intake chart
+      if (typeof Chart === 'undefined') return;
+      let pts = m.validBurnWeeks;
+      if (analyticsScope === 'phase') {
+        const phasePts = pts.filter(w => w.inActivePhase);
+        if (phasePts.length >= 2) {
+          pts = phasePts;
+          document.getElementById('metaChartNote').textContent = `${pLbl} weeks · Gap = real surplus/deficit`;
+        } else {
+          pts = pts.slice(-8);
+          document.getElementById('metaChartNote').textContent = `Showing last ${pts.length} valid wks until 2+ ${pLbl.toLowerCase()} wks logged`;
+        }
+      } else {
+        document.getElementById('metaChartNote').textContent = `All ${pts.length} valid wks · Gap = real surplus/deficit`;
+      }
+
+      const accent = getCssVar('--accent') || '#80D8A6';
+      destroyChart('metabolism');
+      charts.metabolism = new Chart(document.getElementById('metabolismChart'), {
+        type: 'line',
+        data: {
+          labels: pts.map(w => w.weekStarting.slice(5)),
+          datasets: [
+            { label: 'Est. True Burn (kcal/d)', data: pts.map(w => Math.round(w.rollingBurn)), borderColor: accent, backgroundColor: accent, borderWidth: 2.6, pointRadius: 2.5, tension: 0.35 },
+            { label: 'Actual Intake (kcal/d)', data: pts.map(w => Math.round(w.effDailyCalories)), borderColor: '#7DD3FC', backgroundColor: 'rgba(125,211,252,0.12)', borderDash: [5, 4], borderWidth: 2, pointRadius: 2, tension: 0.3 }
+          ]
+        },
+        options: {
+          responsive: true, maintainAspectRatio: false,
+          interaction: { mode: 'index', intersect: false },
+          plugins: {
+            legend: { labels: { color: '#9AA3B2', boxWidth: 10, font: { size: 11.5 } } },
+            tooltip: {
+              callbacks: {
+                afterBody: (items) => {
+                  if (items.length >= 2) {
+                    const burn = items[0].parsed.y;
+                    const intake = items[1].parsed.y;
+                    const gap = intake - burn;
+                    return `Net: ${gap >= 0 ? '+' : ''}${Math.round(gap)} kcal/d (${gap >= 0 ? 'surplus' : 'deficit'})`;
+                  }
+                  return '';
+                }
+              }
+            }
+          },
+          scales: {
+            x: { ticks: { color: '#6E7787', font: { size: 11 } }, grid: { display: false } },
+            y: { ticks: { color: '#9AA3B2', font: { size: 11 } }, grid: { color: 'rgba(255,255,255,0.05)' } }
+          }
+        }
+      });
+    }
+
+    function renderWeekdayEatingPattern() {
+      const c = computed, p = c.activePhase;
+      const a = c.analyticsByScope[analyticsScope] || c.analyticsByScope.phase;
+      document.querySelectorAll('.wm-btn').forEach(b => b.classList.toggle('active', b.dataset.wm === weekdayCompareMode));
+      document.getElementById('weekdayDiffHdr').textContent = weekdayCompareMode === 'target' ? 'vs Target' : 'vs Avg';
+
+      const wkndBadge = document.getElementById('weekendDeltaBadge');
+      if (a.weekendDelta == null) {
+        wkndBadge.className = 'm3-chip chip-tonal num';
+        wkndBadge.textContent = 'Weekends: --';
+      } else {
+        let wCls = 'chip-amber';
+        if (p === 'cut') wCls = a.weekendDelta > 150 ? 'chip-rose' : a.weekendDelta <= 50 ? 'chip-emerald' : 'chip-amber';
+        else if (p === 'maintenance') wCls = Math.abs(a.weekendDelta) <= 150 ? 'chip-emerald' : 'chip-amber';
+        else wCls = Math.abs(a.weekendDelta) <= 200 ? 'chip-emerald' : 'chip-amber';
+        wkndBadge.className = `m3-chip ${wCls} num`;
+        wkndBadge.textContent = `Weekends: ${fSign(a.weekendDelta, 0, ' kcal/d')}`;
+      }
+
+      if (a.heaviestDay && a.lightestDay) {
+        document.getElementById('heavyDaySub').textContent = p === 'cut'
+          ? `Highest day: ${a.heaviestDay.day} (${f0(a.heaviestDay.avgCal)} kcal) · Lowest: ${a.lightestDay.day} (${f0(a.lightestDay.avgCal)})`
+          : `Heaviest day: ${a.heaviestDay.day} (${f0(a.heaviestDay.avgCal)} kcal) · Lightest: ${a.lightestDay.day} (${f0(a.lightestDay.avgCal)})`;
+      } else {
+        document.getElementById('heavyDaySub').textContent = 'Log food across the week to spot your eating habits';
+      }
+
+      const maxCal = Math.max(...a.weekdayProfile.map(w => w.avgCal || 0), 1);
+      document.getElementById('weekdayProfileBody').innerHTML = a.weekdayProfile.map(w => {
         const barW = w.avgCal ? Math.round((w.avgCal / maxCal) * 100) : 0;
+        const diffVal = weekdayCompareMode === 'target' ? w.vsTarget : w.vsAvg;
+        let diffCls = 'text-[#9AA3B2]';
+        if (diffVal != null) {
+          if (p === 'cut') {
+            diffCls = diffVal > 120 ? 'text-[#FDA4AF]' : diffVal < -300 ? 'text-[#FCD34D]' : 'text-[#6EE7B7]';
+          } else if (p === 'maintenance') {
+            diffCls = Math.abs(diffVal) <= 150 ? 'text-[#6EE7B7]' : 'text-[#FCD34D]';
+          } else {
+            diffCls = diffVal >= -120 ? 'text-[#6EE7B7]' : 'text-[#FCD34D]';
+          }
+        }
         return `<tr>
           <td class="font-display font-bold text-[#E6E9EF]">${w.day}</td>
           <td>
@@ -2007,49 +3049,49 @@
               </div>
             </div>
           </td>
-          <td class="${w.vsAvg > 0 ? 'text-[#FCD34D]' : 'text-[#7DD3FC]'}">${fSign(w.vsAvg, 0)}</td>
+          <td class="${diffCls} font-semibold">${fSign(diffVal, 0)}</td>
           <td class="text-[#7DD3FC]">${f0(w.avgProt, 'g')}</td>
           <td class="text-[#9AA3B2]">${f1(w.avgFib, 'g')}</td>
           <td class="text-[#6E7787]">${w.count}</td>
         </tr>`;
       }).join('');
-
-      document.getElementById('scaleNoiseBody').innerHTML = `
-        <div class="m3-tile">
-          <div class="text-[11px] text-[#9AA3B2]">Pre-Bulk Mean / Med</div>
-          <div class="font-display text-sm font-bold text-[#E6E9EF] mt-1">${f2(c.scaleNoise.preMean)} / ${f2(c.scaleNoise.preMedian, ' kg')}</div>
-        </div>
-        <div class="m3-tile">
-          <div class="text-[11px] text-[#9AA3B2]">Bulk Mean / Med</div>
-          <div class="font-display text-sm font-bold mt-1" style="color:var(--accent);">${f2(c.scaleNoise.bulkMean)} / ${f2(c.scaleNoise.bulkMedian, ' kg')}</div>
-        </div>
-      `;
-      document.getElementById('macroReconBody').innerHTML = `
-        <div class="m3-tile">
-          <div class="text-[11px] text-[#9AA3B2]">Macro / Logged kcal</div>
-          <div class="font-display text-sm font-bold text-[#7DD3FC] mt-1">${c.macroReconciliationPct != null ? (c.macroReconciliationPct * 100).toFixed(1) + '%' : '--'}</div>
-        </div>
-        <div class="m3-tile">
-          <div class="text-[11px] text-[#9AA3B2]">Avg Unattributed Gap</div>
-          <div class="font-display text-sm font-bold text-[#FCD34D] mt-1">${fSign(c.avgReconciliationGap, 0, ' kcal/d')}</div>
-        </div>
-      `;
-
-      setCorrView(corrView);
     }
 
     function setCorrView(view) {
       corrView = view;
       document.querySelectorAll('.cv-btn').forEach(b => b.classList.toggle('active', b.dataset.cv === view));
-      const obj = computed.correlations[view];
+      const c = computed, pLbl = phaseTitle(c.activePhase);
+      const a = c.analyticsByScope[analyticsScope] || c.analyticsByScope.phase;
+      const obj = a.correlations[view];
       document.getElementById('corrSubtitle').textContent = obj.label;
+
+      const unitWord = view === 'daily' ? 'days' : 'weeks';
       const absR = obj.r != null ? Math.abs(obj.r) : 0;
-      const str = absR >= 0.6 ? ['Strong', 'chip-emerald'] : absR >= 0.3 ? ['Moderate', 'chip-amber'] : ['Weak', 'chip-tonal'];
+      let pillText = 'Not Enough Data', pillCls = 'chip-tonal', takeaway = '';
+
+      if (obj.n < 4) {
+        takeaway = `Only ${obj.n} ${unitWord} logged in ${analyticsScope === 'phase' ? pLbl : 'this view'} so far — log at least 4 ${unitWord} to see a real pattern (or tap <strong>All Time</strong> above).`;
+      } else if (absR >= 0.6) {
+        pillText = 'Strong Link'; pillCls = 'chip-emerald';
+        takeaway = `Across ${obj.n} ${unitWord}, your scale moves predictably in line with your calorie intake.`;
+      } else if (absR >= 0.3) {
+        pillText = 'Moderate Link'; pillCls = 'chip-amber';
+        takeaway = `Across ${obj.n} ${unitWord}, higher calories generally push the scale up, though water and salt still add some noise.`;
+      } else {
+        pillText = 'Mostly Water Noise'; pillCls = 'chip-tonal';
+        takeaway = view === 'daily'
+          ? `Across ${obj.n} days, overnight scale jumps are mostly water, carbs, and salt—not fat gain or loss.`
+          : `Across ${obj.n} weeks, weekly scale changes don’t swing purely with calorie differences—your intake is fairly consistent or water shifts mask small changes.`;
+      }
+
       document.getElementById('corrStatsRow').innerHTML = `
-        <span class="m3-chip chip-cyan num">r = ${obj.r != null ? obj.r.toFixed(2) : '--'}</span>
-        <span class="m3-chip ${str[1]}">${str[0]}</span>
-        <span class="m3-chip chip-tonal num">n = ${obj.n}</span>
+        <div class="flex flex-wrap items-center gap-2">
+          <span class="m3-chip ${pillCls} !py-1 !text-[11px]">${pillText}</span>
+          <span class="text-[11px] text-[#6E7787] num">${obj.n} ${unitWord} · strength r = ${obj.r != null ? obj.r.toFixed(2) : '--'}</span>
+        </div>
+        <div class="text-xs text-[#E6E9EF] leading-relaxed">${takeaway}</div>
       `;
+
       if (typeof Chart === 'undefined') return;
       destroyChart('corrScatter');
       charts.corrScatter = new Chart(document.getElementById('corrScatterChart'), {
@@ -2057,7 +3099,7 @@
         data: {
           datasets: [{
             label: obj.label,
-            data: obj.pairs.map(p => ({ x: p[0], y: p[1] })),
+            data: obj.pairs.map(pt => ({ x: pt[0], y: pt[1] })),
             backgroundColor: getCssVar('--accent') || '#80D8A6',
             pointRadius: 4.5
           }]
@@ -2066,8 +3108,8 @@
           responsive: true, maintainAspectRatio: false,
           plugins: { legend: { display: false } },
           scales: {
-            x: { title: { display: true, text: 'Calories (kcal)', color: '#6E7787', font: { size: 11 } }, ticks: { color: '#6E7787', font: { size: 11 } }, grid: { color: 'rgba(255,255,255,0.05)' } },
-            y: { title: { display: true, text: 'Weight Δ (kg)', color: '#6E7787', font: { size: 11 } }, ticks: { color: '#6E7787', font: { size: 11 } }, grid: { color: 'rgba(255,255,255,0.05)' } }
+            x: { title: { display: true, text: 'Daily Calories (kcal)', color: '#6E7787', font: { size: 11 } }, ticks: { color: '#6E7787', font: { size: 11 } }, grid: { color: 'rgba(255,255,255,0.05)' } },
+            y: { title: { display: true, text: view === 'daily' ? 'Next-Day Change (kg)' : 'Weekly Change (kg)', color: '#6E7787', font: { size: 11 } }, ticks: { color: '#6E7787', font: { size: 11 } }, grid: { color: 'rgba(255,255,255,0.05)' } }
           }
         }
       });
@@ -2077,7 +3119,14 @@
        TAB 5: LIFTS
        ===================================================================== */
     function renderLifts() {
-      const c = computed;
+      const c = computed, p = c.activePhase, pLbl = phaseTitle(p);
+      document.getElementById('liftsPhasePill').textContent = `${pLbl.toUpperCase()} MODE`;
+      document.getElementById('liftsPhaseGoal').textContent =
+        p === 'cut' ? 'Hold heavy weights while cutting — rising 1RM/BW = muscle kept'
+        : p === 'maintenance' ? 'Lock in strength PRs & refine form while holding weight'
+        : 'Drive progressive overload & new PRs in a surplus';
+      document.getElementById('liftsPhaseSetsBadge').textContent = `${c.phaseTotalSets} ${pLbl.toLowerCase()} set${c.phaseTotalSets === 1 ? '' : 's'}`;
+
       document.getElementById('featuredPrGrid').innerHTML = FEATURED_LIFTS.map(name => {
         const row = c.liftSummary.find(x => x.exercise === name) || { startWt: null, prWt: null, topReps: null };
         const net = (row.prWt != null && row.startWt != null) ? (row.prWt - row.startWt) : null;
@@ -2100,7 +3149,7 @@
       if (prevH && state.exercises.includes(prevH)) hsel.value = prevH;
 
       document.getElementById('liftMasterBody').innerHTML = c.liftSummary.map(r => {
-        const sCls = r.status === 'PR Hit' ? 'chip-emerald' : r.status === 'Gaining' ? 'chip-cyan' : r.status === 'Holding Steady' ? 'chip-amber' : 'chip-tonal';
+        const sCls = r.statusTone || 'chip-tonal';
         return `<tr>
           <td class="sticky-col font-display font-semibold text-[#E6E9EF]">${escapeHtml(r.exercise)}</td>
           <td class="text-[#9AA3B2]">${r.startWt != null ? r.startWt + ' kg' : '--'}</td>
@@ -2247,6 +3296,8 @@
       state.settings.phases.cut.intensity = level;
       state.settings.phases.cut.targetMinRate = preset.min;
       state.settings.phases.cut.targetMaxRate = preset.max;
+      state.settings.phases.cut.paceFast = +(preset.min - 0.12).toFixed(2);
+      state.settings.phases.cut.paceSlow = +(Math.min(-0.12, preset.max + 0.12)).toFixed(2);
       saveState();
       renderAll();
       showToast(`Cut rate: ${preset.label}`);
@@ -2340,6 +3391,7 @@
       const s = state.settings, p = s.activePhase || 'bulk', cfg = s.phases[p];
       document.getElementById('setActivePhaseName').textContent = p.toUpperCase();
       document.getElementById('setBulkStart').value = cfg.startDate || s.bulkStartDate;
+      document.getElementById('setStartWeight').value = cfg.startWeight ?? (computed.phaseBaselineWeight ? +computed.phaseBaselineWeight.toFixed(1) : '');
       document.getElementById('setGoalWeight').value = cfg.goalWeight ?? computed.currentBodyWeight;
       document.getElementById('setMinGain').value = cfg.targetMinRate;
       document.getElementById('setMaxGain').value = cfg.targetMaxRate;
@@ -2372,7 +3424,15 @@
       const ms = document.getElementById('setMilestones').value.split(',').map(x => parseFloat(x.trim())).filter(x => !isNaN(x) && x > 0);
       const manTdee = parseFloat(document.getElementById('setManualTdee').value);
 
+      const prevStart = cfg.startDate;
       cfg.startDate = document.getElementById('setBulkStart').value || cfg.startDate;
+      const swRaw = document.getElementById('setStartWeight').value.trim();
+      const swVal = parseFloat(swRaw);
+      if (swRaw === '') {
+        cfg.startWeight = null;
+      } else if (!isNaN(swVal) && swVal > 0) {
+        cfg.startWeight = (cfg.startDate !== prevStart && cfg.startWeight != null && Math.abs(swVal - cfg.startWeight) < 0.01) ? null : swVal;
+      }
       const gVal = parseFloat(document.getElementById('setGoalWeight').value);
       if (!isNaN(gVal) && gVal > 0) cfg.goalWeight = gVal;
       const minVal = parseFloat(document.getElementById('setMinGain').value);
