@@ -328,8 +328,11 @@
 
       <!-- HERO "AT A GLANCE" CARD -->
       <div class="m3-card space-y-5">
-        <div class="flex items-center justify-between gap-2">
-          <span id="cmdPhasePill" class="m3-chip chip-accent font-display">BULK MODE</span>
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div class="flex flex-wrap items-center gap-2">
+            <span id="cmdPhasePill" class="m3-chip chip-accent font-display">BULK MODE</span>
+            <button type="button" id="cmdPitchPill" onclick="jumpToPitchOS()" class="m3-chip chip-cyan hover:opacity-90 active:scale-[0.97]" title="Jump to Pitch OS analytics">Pitch OS · Syncing</button>
+          </div>
           <button type="button" onclick="openQuickLogSheet()" class="m3-chip chip-tonal hover:bg-[#2C313C] hover:text-[#E6E9EF] active:scale-[0.97]">
             <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>
             <span>Log Today</span>
@@ -523,6 +526,7 @@
         <div class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1" id="dailyFilterChips">
           <button type="button" data-df="all" onclick="setDailyFilter('all')" class="df-chip m3-chip chip-accent">All</button>
           <button id="dailyFilterActiveBtn" type="button" data-df="active" onclick="setDailyFilter('active')" class="df-chip m3-chip chip-tonal">Active Phase</button>
+          <button type="button" data-df="pitch" onclick="setDailyFilter('pitch')" class="df-chip m3-chip chip-tonal">Pitch OS Days</button>
           <button type="button" data-df="bulk" onclick="setDailyFilter('bulk')" class="df-chip m3-chip chip-tonal">Bulk</button>
           <button type="button" data-df="pre" onclick="setDailyFilter('pre')" class="df-chip m3-chip chip-tonal">Pre-Bulk</button>
           <button type="button" data-df="no-weight" onclick="setDailyFilter('no-weight')" class="df-chip m3-chip chip-tonal">Missing Weight</button>
@@ -706,7 +710,101 @@
         <div id="metaPhaseCompareRow" class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 pt-1"></div>
       </div>
 
-      <!-- Calories vs. Scale Trend (Plain-English Correlations) -->
+      <!-- Pitch OS Live Integration & Weekly Trends Card -->
+      <div id="pitchOsCard" class="m3-card space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-2.5">
+          <div>
+            <h2 class="font-display text-base font-bold text-[#E6E9EF]">Pitch OS</h2>
+            <p class="text-xs text-[#9AA3B2] mt-0.5">Matched by day &amp; week against your weight, calories &amp; true burn (no guessed burn numbers)</p>
+          </div>
+          <div class="flex items-center gap-2">
+            <span id="pitchLinkBadge" class="m3-chip chip-tonal">Checking…</span>
+            <button type="button" id="pitchSyncBtn" onclick="openImportModal()" class="hidden m3-chip chip-accent !py-1 !text-[11px]">Import Pitch JSON</button>
+          </div>
+        </div>
+
+        <div id="pitchOsEmptyBox" class="hidden rounded-[18px] p-4 bg-[#22262F] text-xs text-[#9AA3B2] space-y-2">
+          <div class="font-display font-bold text-[#E6E9EF]">No Pitch OS workouts detected on this browser yet</div>
+          <div>Open Pitch OS on this same GitHub account &amp; browser to auto-link live, or tap <strong>Import Pitch JSON</strong> to load a backup file.</div>
+        </div>
+
+        <div id="pitchOsContent" class="space-y-4">
+          <!-- 4 Plain-English Pitch OS Impact Tiles -->
+          <div id="pitchKpiGrid" class="grid grid-cols-2 sm:grid-cols-4 gap-3"></div>
+
+          <!-- Weekly & Daily Trend Callouts -->
+          <div class="rounded-[18px] p-3.5 bg-[#22262F] space-y-2">
+            <div class="flex items-center justify-between gap-2">
+              <span class="font-display text-xs font-bold text-[#E6E9EF]">Weekly Pitch OS Trends</span>
+              <span id="pitchReadinessPill" class="m3-chip chip-tonal !py-0.5 !px-2.5 !text-[11px]">No Check-In</span>
+            </div>
+            <div id="pitchTrendsList" class="space-y-1.5 text-xs text-[#9AA3B2] leading-relaxed"></div>
+          </div>
+
+          <!-- Weekly Pitch OS vs Weight / Daily Burn Chart -->
+          <div class="space-y-2.5">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <div class="font-display text-xs font-semibold text-[#E6E9EF]">Weekly Pitch OS Minutes vs. Your Data</div>
+                <div id="pitchChartSub" class="text-[11px] text-[#6E7787]">See how training volume lines up with weekly progress</div>
+              </div>
+              <div class="seg-track">
+                <button type="button" data-pc="wt" onclick="setPitchChartView('wt')" class="pc-btn seg-btn active !py-1 !px-2.5 !text-[11px]">vs Scale Chg</button>
+                <button type="button" data-pc="burn" onclick="setPitchChartView('burn')" class="pc-btn seg-btn !py-1 !px-2.5 !text-[11px]">vs Daily Burn</button>
+              </div>
+            </div>
+            <div class="h-[220px] w-full">
+              <canvas id="pitchOsChart"></canvas>
+            </div>
+          </div>
+
+          <!-- Matched Activity Log (By Day / By Week) -->
+          <div class="space-y-2.5">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div class="font-display text-xs font-semibold text-[#E6E9EF]">Matched Activity Breakdown</div>
+              <div class="seg-track">
+                <button type="button" data-pt="day" onclick="setPitchTableView('day')" class="pt-btn seg-btn active !py-1 !px-2.5 !text-[11px]">By Day</button>
+                <button type="button" data-pt="week" onclick="setPitchTableView('week')" class="pt-btn seg-btn !py-1 !px-2.5 !text-[11px]">By Week</button>
+              </div>
+            </div>
+
+            <div id="pitchDayTableWrap" class="tbl-wrap max-h-[300px]">
+              <table class="m3-table">
+                <thead>
+                  <tr>
+                    <th class="sticky-col">Date</th>
+                    <th>Pitch OS Workout</th>
+                    <th>Work / HR</th>
+                    <th>Day kcal</th>
+                    <th>Weight</th>
+                    <th>Next Day</th>
+                  </tr>
+                </thead>
+                <tbody id="pitchDayTableBody" class="num"></tbody>
+              </table>
+            </div>
+
+            <div id="pitchWeekTableWrap" class="hidden tbl-wrap max-h-[300px]">
+              <table class="m3-table">
+                <thead>
+                  <tr>
+                    <th class="sticky-col">Week</th>
+                    <th>Sessions</th>
+                    <th>Mins</th>
+                    <th>Avg HR</th>
+                    <th>Avg kcal/d</th>
+                    <th>Wk Chg</th>
+                    <th>Est. Burn</th>
+                  </tr>
+                </thead>
+                <tbody id="pitchWeekTableBody" class="num"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+
+            <!-- Calories vs. Scale Trend (Plain-English Correlations) -->
       <div class="m3-card space-y-4">
         <div class="flex flex-wrap items-center justify-between gap-3">
           <div>
@@ -1040,15 +1138,22 @@
         <div id="phaseHistoryList" class="space-y-2 text-xs"></div>
       </div>
 
-      <!-- Backup & Export -->
+      <!-- Backup & Export (Combined Bulk OS + Pitch OS) -->
       <div class="border-t border-white/[0.06] pt-4 space-y-2.5">
-        <div class="font-display text-xs font-bold uppercase tracking-wider text-[#6E7787]">Backup &amp; Export</div>
+        <div class="font-display text-xs font-bold uppercase tracking-wider text-[#6E7787]">Linked Backup &amp; Export</div>
+        <div id="settingsPitchLinkBox" class="m3-tile !py-2.5 flex items-center justify-between gap-2 text-xs">
+          <div>
+            <div class="font-display font-bold text-[#E6E9EF]">Pitch OS Link</div>
+            <div id="settingsPitchLinkSub" class="text-[11px] text-[#9AA3B2] mt-0.5">Checking shared storage…</div>
+          </div>
+          <span id="settingsPitchLinkPill" class="m3-chip chip-tonal !py-0.5 !px-2.5 !text-[11px]">--</span>
+        </div>
         <button type="button" onclick="closeSettingsModal(); openImportModal();" class="w-full py-2.5 rounded-full font-display text-xs font-bold transition" style="background: var(--accent-container); color: var(--on-accent-container);">
-          Open Smart Importer (.xlsx / .csv / .json)
+          Open Smart Importer (.xlsx / .csv / Combined .json)
         </button>
         <div class="grid grid-cols-2 gap-2.5">
           <button type="button" onclick="exportExcelWorkbook()" class="m3-tile !py-2.5 text-xs font-semibold text-[#6EE7B7] hover:bg-[#2C313C] transition">Export Excel (.xlsx)</button>
-          <button type="button" onclick="exportJSON()" class="m3-tile !py-2.5 text-xs font-semibold text-[#E6E9EF] hover:bg-[#2C313C] transition">Export JSON</button>
+          <button type="button" onclick="exportJSON()" class="m3-tile !py-2.5 text-xs font-semibold text-[#E6E9EF] hover:bg-[#2C313C] transition">Combined JSON</button>
           <button type="button" onclick="exportDailyCSV()" class="m3-tile !py-2.5 text-xs font-semibold text-[#9AA3B2] hover:bg-[#2C313C] transition">Daily CSV</button>
           <button type="button" onclick="exportLiftsCSV()" class="m3-tile !py-2.5 text-xs font-semibold text-[#9AA3B2] hover:bg-[#2C313C] transition">Lifts CSV</button>
         </div>
@@ -1289,6 +1394,8 @@
     ];
 
     const STORAGE_KEY = 'bulk_os_v1';
+    const PITCH_STORAGE_KEYS = ['pitch_beast_os_v4', 'pitch_beast_os_v3', 'pitch_beast_os_v2', 'pitch_beast_os_v1'];
+    const PITCH_PRIMARY_KEY = 'pitch_beast_os_v3';
     let state = loadState();
     let computed = null;
     let activeTab = 'command';
@@ -1299,6 +1406,8 @@
     let weeklyChartView = 'wc';
     let weeklyInsightView = 'target';
     let weekdayCompareMode = 'target';
+    let pitchChartView = 'wt';
+    let pitchTableView = 'day';
     let corrView = 'same';
     let liftChartView = 'compare';
     let liftTableView = 'master';
@@ -1437,6 +1546,123 @@
     }
     function getCssVar(name) {
       return getComputedStyle(document.body).getPropertyValue(name).trim();
+    }
+
+    /* =====================================================================
+       PITCH OS SHARED STORAGE READER (LIVE LINK + COMBINED BACKUP SUPPORT)
+       ===================================================================== */
+    function toLocalYMD(isoStr) {
+      if (!isoStr) return null;
+      const s = String(isoStr).trim();
+      if (/^\d{4}-\d{2}-\d{2}$/.test(s)) return s;
+      const dt = new Date(s);
+      if (isNaN(dt.getTime())) return /^\d{4}-\d{2}-\d{2}/.test(s) ? s.slice(0, 10) : null;
+      const y = dt.getFullYear();
+      const m = String(dt.getMonth() + 1).padStart(2, '0');
+      const d = String(dt.getDate()).padStart(2, '0');
+      return `${y}-${m}-${d}`;
+    }
+
+    function readPitchOSRaw() {
+      for (const k of PITCH_STORAGE_KEYS) {
+        try {
+          const raw = localStorage.getItem(k);
+          if (raw) {
+            const parsed = JSON.parse(raw);
+            if (parsed && typeof parsed === 'object') {
+              return { connected: true, storageKey: k, data: parsed };
+            }
+          }
+        } catch (e) {}
+      }
+      return { connected: false, storageKey: PITCH_PRIMARY_KEY, data: null };
+    }
+
+    function parsePitchOSData() {
+      const found = readPitchOSRaw();
+      if (!found.connected || !found.data) {
+        return {
+          connected: false, storageKey: found.storageKey, rawData: null,
+          activeMode: null, sessions: [], readiness: [], byDate: new Map(), byWeek: new Map()
+        };
+      }
+      const d = found.data;
+      const rawHist = Array.isArray(d.history) ? d.history : [];
+      const sessions = rawHist.map(h => {
+        const ymd = toLocalYMD(h.date);
+        if (!ymd) return null;
+        const exs = Array.isArray(h.exercises) ? h.exercises : [];
+        let workMinsSum = 0;
+        let hasExplicitWork = false;
+        const hrs = [];
+        exs.forEach(ex => {
+          if (ex.skipped) return;
+          if (ex.workMins != null && !isNaN(ex.workMins) && ex.workMins > 0) {
+            workMinsSum += Number(ex.workMins);
+            hasExplicitWork = true;
+          }
+          if (ex.avgHr != null && !isNaN(ex.avgHr) && ex.avgHr > 0) {
+            hrs.push(Number(ex.avgHr));
+          }
+        });
+        const durMins = (h.durationMs != null && h.durationMs > 0) ? +(h.durationMs / 60000).toFixed(1) : 0;
+        const effectiveMins = hasExplicitWork ? +workMinsSum.toFixed(1) : durMins;
+        const avgHr = hrs.length ? Math.round(mean(hrs)) : null;
+        const mode = h.mode || 'full';
+        const modeLabel = h.modeLabel || (mode === 'cardio' ? 'Cardio' : mode === 'recovery' ? 'Recovery' : mode === 'power' ? 'Power' : mode === 'mobility' ? 'Mobility' : 'Full Program');
+        const shortTag = mode === 'cardio'
+          ? `Cardio${effectiveMins ? ' ' + Math.round(effectiveMins) + 'm' : ''}`
+          : mode === 'recovery'
+            ? (modeLabel.replace('Recovery • ', 'Rehab ') || 'Recovery')
+            : `${modeLabel.split(' ')[0]}${effectiveMins ? ' ' + Math.round(effectiveMins) + 'm' : ''}`;
+        return {
+          id: h.id || `${ymd}_${h.sessionTitle || mode}`,
+          date: ymd,
+          isoDate: h.date,
+          weekStarting: getSundayWeekStart(ymd),
+          mode,
+          modeLabel,
+          shortTag,
+          title: h.sessionTitle || modeLabel,
+          durationMins: durMins,
+          workMins: hasExplicitWork ? +workMinsSum.toFixed(1) : null,
+          effectiveMins,
+          avgHr,
+          hasCardioWork: mode === 'cardio' || hasExplicitWork || avgHr != null
+        };
+      }).filter(Boolean).sort((a, b) => a.date.localeCompare(b.date));
+
+      const readiness = (Array.isArray(d.readinessLogs) ? d.readinessLogs : []).map(r => ({
+        date: toLocalYMD(r.date),
+        isoDate: r.date,
+        knee: r.knee ?? 0,
+        shin: r.shin ?? 0,
+        head: r.head ?? 0,
+        status: r.status || 'GREEN'
+      })).filter(r => r.date).sort((a, b) => (b.isoDate || b.date).localeCompare(a.isoDate || a.date));
+
+      const byDate = new Map();
+      sessions.forEach(s => {
+        if (!byDate.has(s.date)) byDate.set(s.date, []);
+        byDate.get(s.date).push(s);
+      });
+
+      const byWeek = new Map();
+      sessions.forEach(s => {
+        if (!byWeek.has(s.weekStarting)) byWeek.set(s.weekStarting, []);
+        byWeek.get(s.weekStarting).push(s);
+      });
+
+      return {
+        connected: true,
+        storageKey: found.storageKey,
+        rawData: d,
+        activeMode: d.activeMode || 'full',
+        sessions,
+        readiness,
+        byDate,
+        byWeek
+      };
     }
 
     /* =====================================================================
@@ -2027,6 +2253,200 @@
         all: buildAnalyticsBundle('all')
       };
 
+      // ===================================================================
+      // PITCH OS MATCHED DAY & WEEK TREND ENGINE (NO GUESSED CALORIES BURNED)
+      // ===================================================================
+      const pitchOS = parsePitchOSData();
+      const dailyByDate = new Map(daily.map(d => [d.date, d]));
+      const weeksByStart = new Map(weeks.map(w => [w.weekStarting, w]));
+
+      const buildPitchAnalytics = (scope) => {
+        const scopedSessions = scope === 'phase'
+          ? pitchOS.sessions.filter(s => s.date >= activePhaseStart)
+          : pitchOS.sessions;
+        const scopedDays = scope === 'phase' ? phaseDaysAll : daily;
+        const scopedWeeks = scope === 'phase' ? activePhaseAllWeeks : weeks;
+
+        const pitchDateSet = new Set(scopedSessions.map(s => s.date));
+        const activePitchDays = scopedDays.filter(d => pitchDateSet.has(d.date));
+        const nonPitchDays = scopedDays.filter(d => !pitchDateSet.has(d.date));
+
+        const pitchDayCals = activePitchDays.map(d => d.calories).filter(isPos);
+        const nonPitchDayCals = nonPitchDays.map(d => d.calories).filter(isPos);
+        const pitchDayAvgCals = mean(pitchDayCals);
+        const nonPitchDayAvgCals = mean(nonPitchDayCals);
+        const calDiffOnPitchDays = (pitchDayAvgCals != null && nonPitchDayAvgCals != null)
+          ? (pitchDayAvgCals - nonPitchDayAvgCals) : null;
+
+        const pitchNextDeltas = activePitchDays
+          .filter(d => isPos(d.weight) && d.nextDayWeight != null)
+          .map(d => d.nextDayWeight - d.weight);
+        const nonPitchNextDeltas = nonPitchDays
+          .filter(d => isPos(d.weight) && d.nextDayWeight != null)
+          .map(d => d.nextDayWeight - d.weight);
+        const pitchDayNextWtDelta = mean(pitchNextDeltas);
+        const nonPitchDayNextWtDelta = mean(nonPitchNextDeltas);
+
+        const totalWorkMins = scopedSessions.reduce((a, s) => a + (s.workMins != null ? s.workMins : s.effectiveMins || 0), 0);
+        const totalDurationMins = scopedSessions.reduce((a, s) => a + (s.durationMins || s.effectiveMins || 0), 0);
+        const hrSessions = scopedSessions.filter(s => s.avgHr != null);
+        const avgHr = mean(hrSessions.map(s => s.avgHr));
+        const hrDelta = hrSessions.length >= 2 ? (hrSessions[hrSessions.length - 1].avgHr - hrSessions[0].avgHr) : null;
+        const cardioWorkSessions = scopedSessions.filter(s => s.workMins != null && s.workMins > 0);
+        const workDelta = cardioWorkSessions.length >= 2
+          ? (cardioWorkSessions[cardioWorkSessions.length - 1].workMins - cardioWorkSessions[0].workMins) : null;
+
+        // Day-by-day matched session rows (newest first)
+        const matchedDayRows = [...scopedSessions].reverse().map(s => {
+          const dRow = dailyByDate.get(s.date);
+          const nextDelta = (dRow && isPos(dRow.weight) && dRow.nextDayWeight != null)
+            ? (dRow.nextDayWeight - dRow.weight) : null;
+          const calVsTarget = (dRow && isPos(dRow.calories)) ? (dRow.calories - targetDailyKcal) : null;
+          return {
+            ...s,
+            dayWeight: dRow ? dRow.weight : null,
+            dayCals: dRow ? dRow.calories : null,
+            dayProt: dRow ? dRow.protein : null,
+            calVsTarget,
+            nextDayDelta: nextDelta
+          };
+        });
+
+        // Week-by-week matched rows (includes weeks in scope that have either Bulk OS logs or Pitch OS sessions)
+        const wkKeySet = new Set([
+          ...scopedWeeks.map(w => w.weekStarting),
+          ...scopedSessions.map(s => s.weekStarting)
+        ]);
+        const matchedWeekRows = [...wkKeySet].sort().map(ws => {
+          const w = weeksByStart.get(ws);
+          const pList = scopedSessions.filter(s => s.weekStarting === ws);
+          const usePhaseSlice = scope === 'phase' && w && w.isSplitTransitionWeek;
+          const pMins = pList.reduce((a, s) => a + (s.workMins != null ? s.workMins : s.effectiveMins || 0), 0);
+          const pHrs = pList.map(s => s.avgHr).filter(v => v != null);
+          const modeCounts = {};
+          pList.forEach(s => { modeCounts[s.mode] = (modeCounts[s.mode] || 0) + 1; });
+          return {
+            weekStarting: ws,
+            sessionsCount: pList.length,
+            totalMins: +pMins.toFixed(1),
+            avgHr: pHrs.length ? Math.round(mean(pHrs)) : null,
+            modeCounts,
+            avgWeight: w ? (usePhaseSlice ? w.phaseAvgWeight : w.avgWeight) : null,
+            weeklyChange: w ? (scope === 'phase' ? w.phaseWeeklyChange : w.weeklyGain) : null,
+            avgDailyCalories: w ? (usePhaseSlice ? w.phaseEffDailyCalories : w.effDailyCalories) : null,
+            rollingBurn: w ? w.rollingBurn : null,
+            isValidWeek: w ? w.isValidWeek : false
+          };
+        });
+
+        // Automated Plain-English Weekly & Daily Trend Detection
+        const trends = [];
+        const pLbl = activePhase === 'cut' ? 'Cut' : activePhase === 'maintenance' ? 'Maintenance' : 'Bulk';
+        const wksWithWeightChg = matchedWeekRows.filter(w => w.weeklyChange != null && (w.isValidWeek || w.sessionsCount > 0));
+        const activeWks = wksWithWeightChg.filter(w => w.sessionsCount > 0);
+        const quietWks = wksWithWeightChg.filter(w => w.sessionsCount === 0);
+
+        if (activeWks.length >= 1 && quietWks.length >= 1) {
+          const actChg = mean(activeWks.map(w => w.weeklyChange));
+          const quiChg = mean(quietWks.map(w => w.weeklyChange));
+          const actCals = mean(activeWks.map(w => w.avgDailyCalories).filter(Boolean));
+          const quiCals = mean(quietWks.map(w => w.avgDailyCalories).filter(Boolean));
+          if (activePhase === 'cut') {
+            const verdict = actChg < quiChg - 0.05
+              ? 'Pitch OS weeks are speeding up your fat loss.'
+              : Math.abs(actChg - quiChg) <= 0.05
+                ? 'Weight loss rate is similar on Pitch OS vs. quiet weeks.'
+                : 'Quiet weeks actually dropped slightly faster — check recovery water retention or extra snacking on workout days.';
+            trends.push({ tone: actChg <= quiChg ? 'emerald' : 'amber', text: `<strong>Weekly Scale Trend:</strong> Pitch OS weeks averaged <strong class="num">${fSign(actChg, 2, ' kg/wk')}</strong> (${activeWks.length}w) vs <strong class="num">${fSign(quiChg, 2, ' kg/wk')}</strong> on quiet weeks (${quietWks.length}w) — ${verdict}` });
+          } else if (activePhase === 'bulk') {
+            trends.push({ tone: 'cyan', text: `<strong>Weekly Scale Trend:</strong> Pitch OS weeks averaged <strong class="num">${fSign(actChg, 2, ' kg/wk')}</strong> vs <strong class="num">${fSign(quiChg, 2, ' kg/wk')}</strong> on quiet weeks${actCals && quiCals ? ` (intake ${f0(actCals)} vs ${f0(quiCals)} kcal/d)` : ''}.` });
+          } else {
+            const tight = Math.abs(actChg) <= Math.abs(quiChg);
+            trends.push({ tone: tight ? 'emerald' : 'cyan', text: `<strong>Weekly Stability:</strong> Pitch OS weeks shifted <strong class="num">${fSign(actChg, 2, ' kg/wk')}</strong> vs <strong class="num">${fSign(quiChg, 2, ' kg/wk')}</strong> on quiet weeks.` });
+          }
+        } else if (activeWks.length >= 2) {
+          // Compare higher-minute Pitch weeks vs lower-minute Pitch weeks
+          const sortedByMins = [...activeWks].sort((a, b) => a.totalMins - b.totalMins);
+          const mid = Math.floor(sortedByMins.length / 2);
+          const lowHalf = sortedByMins.slice(0, mid);
+          const highHalf = sortedByMins.slice(mid);
+          const hiChg = mean(highHalf.map(w => w.weeklyChange));
+          const loChg = mean(lowHalf.map(w => w.weeklyChange));
+          trends.push({ tone: 'cyan', text: `<strong>Higher vs. Lighter Pitch Weeks:</strong> Higher-minute weeks (${Math.round(mean(highHalf.map(w => w.totalMins)))}m/wk avg) averaged <strong class="num">${fSign(hiChg, 2, ' kg/wk')}</strong> vs <strong class="num">${fSign(loChg, 2, ' kg/wk')}</strong> on lighter weeks.` });
+        } else if (scopedSessions.length > 0) {
+          trends.push({ tone: 'cyan', text: `<strong>Building Weekly Baseline:</strong> ${scopedSessions.length} Pitch OS session${scopedSessions.length === 1 ? '' : 's'} logged in ${scope === 'phase' ? pLbl : 'this view'} so far — log 2+ full weeks to unlock week-vs-week scale &amp; burn comparisons.` });
+        }
+
+        // Real Burn Trend across Pitch OS weeks (no guessed burn numbers!)
+        const burnWksAct = matchedWeekRows.filter(w => w.sessionsCount > 0 && w.rollingBurn != null);
+        const burnWksQui = matchedWeekRows.filter(w => w.sessionsCount === 0 && w.rollingBurn != null);
+        if (burnWksAct.length >= 1 && burnWksQui.length >= 1) {
+          const bAct = mean(burnWksAct.map(w => w.rollingBurn));
+          const bQui = mean(burnWksQui.map(w => w.rollingBurn));
+          const bDiff = bAct - bQui;
+          trends.push({ tone: bDiff >= 40 ? 'emerald' : 'tonal', text: `<strong>Real Daily Burn Shift:</strong> On Pitch OS weeks, your observed daily burn averaged <strong class="num">${f0(bAct)} kcal/d</strong> vs <strong class="num">${f0(bQui)} kcal/d</strong> on quiet weeks (<strong class="num">${fSign(bDiff, 0, ' kcal/d')}</strong>).` });
+        }
+
+        // Calorie Behavior on Pitch OS Days
+        if (calDiffOnPitchDays != null) {
+          if (Math.abs(calDiffOnPitchDays) <= 90) {
+            trends.push({ tone: 'emerald', text: `<strong>Zero Rebound Hunger:</strong> Your calories stay steady on Pitch OS days (<strong class="num">${f0(pitchDayAvgCals)}</strong> vs <strong class="num">${f0(nonPitchDayAvgCals)} kcal/d</strong>, <strong class="num">${fSign(calDiffOnPitchDays, 0)}</strong>).` });
+          } else if (calDiffOnPitchDays > 90) {
+            trends.push({ tone: activePhase === 'cut' ? 'amber' : 'emerald', text: `<strong>Workout-Day Appetite:</strong> You average <strong class="num">${fSign(calDiffOnPitchDays, 0, ' kcal')}</strong> more on Pitch OS days (${f0(pitchDayAvgCals)} vs ${f0(nonPitchDayAvgCals)})${activePhase === 'cut' ? ' — keep an eye on post-cardio snacking so it doesn’t erase your deficit.' : ' — extra fuel supporting training.'}` });
+          } else {
+            trends.push({ tone: activePhase === 'bulk' ? 'amber' : 'emerald', text: `<strong>Tighter on Training Days:</strong> You eat <strong class="num">${fSign(calDiffOnPitchDays, 0, ' kcal')}</strong> less on Pitch OS days (${f0(pitchDayAvgCals)} vs ${f0(nonPitchDayAvgCals)})${activePhase === 'bulk' ? ' — make sure cardio days don’t undercut your surplus.' : ' — strong cut discipline.'}` });
+          }
+        }
+
+        // Next-Day Scale Response
+        if (pitchDayNextWtDelta != null && pitchNextDeltas.length >= 1) {
+          const cmpTxt = nonPitchDayNextWtDelta != null ? ` (vs <strong class="num">${fSign(nonPitchDayNextWtDelta, 2, ' kg')}</strong> after non-Pitch days)` : '';
+          const interp = pitchDayNextWtDelta <= -0.10
+            ? 'typical glycogen/sweat drop the morning after conditioning.'
+            : pitchDayNextWtDelta >= 0.15
+              ? 'normal temporary muscle-water retention after harder sessions.'
+              : 'minimal overnight scale bounce.';
+          trends.push({ tone: 'tonal', text: `<strong>Morning-After Scale Effect:</strong> Scale shifts <strong class="num">${fSign(pitchDayNextWtDelta, 2, ' kg')}</strong> the morning after Pitch OS days${cmpTxt} — ${interp}` });
+        }
+
+        // Cardio Heart Rate Efficiency Trend
+        if (hrDelta != null) {
+          if (hrDelta <= -3) {
+            trends.push({ tone: 'emerald', text: `<strong>Aerobic Efficiency Up:</strong> Avg HR dropped <strong class="num">${Math.abs(hrDelta)} bpm</strong> (${hrSessions[0].avgHr} → ${hrSessions[hrSessions.length - 1].avgHr} bpm)${workDelta != null && workDelta >= 0 ? ` while work time rose ${fSign(workDelta, 0, 'm')}` : ''} — your cardiovascular base is adapting fast.` });
+          } else if (hrDelta >= 6) {
+            trends.push({ tone: 'amber', text: `<strong>Heart Rate Trending Higher:</strong> Avg HR climbed <strong class="num">+${hrDelta} bpm</strong> (${hrSessions[0].avgHr} → ${hrSessions[hrSessions.length - 1].avgHr} bpm) — could mean harder effort, heat, or accumulated cut fatigue.` });
+          }
+        }
+
+        return {
+          sessionsCount: scopedSessions.length,
+          activeDaysCount: pitchDateSet.size,
+          totalWorkMins: +totalWorkMins.toFixed(1),
+          totalDurationMins: +totalDurationMins.toFixed(1),
+          avgHr: avgHr != null ? Math.round(avgHr) : null,
+          hrDelta,
+          workDelta,
+          pitchDayAvgCals,
+          nonPitchDayAvgCals,
+          calDiffOnPitchDays,
+          pitchDayNextWtDelta,
+          nonPitchDayNextWtDelta,
+          matchedDayRows,
+          matchedWeekRows,
+          trends
+        };
+      };
+
+      const pitchAnalyticsByScope = {
+        phase: buildPitchAnalytics('phase'),
+        all: buildPitchAnalytics('all')
+      };
+
+      // Current-week Pitch OS summary for the Today shortcut pill
+      const currWeekStart = getSundayWeekStart(todayYMD);
+      const thisWeekPitchSessions = pitchOS.sessions.filter(s => s.weekStarting === currWeekStart);
+      const thisWeekPitchMins = Math.round(thisWeekPitchSessions.reduce((a, s) => a + (s.workMins != null ? s.workMins : s.effectiveMins || 0), 0));
+
       // Phase-aware Strength Tracking
       const phaseTotalSets = state.liftLogs.filter(l => l.date >= activePhaseStart).length;
       const liftSummary = state.exercises.map(ex => {
@@ -2070,7 +2490,9 @@
         phaseBaselineWeight, phaseGoalWeight, phaseNetChange, phaseDistToGoal, phaseEstWeeks, projRate, projRateSource,
         pace3Wk, paceLabelSuffix, paceAssessment, recommendedAction, actionColor,
         targetDailyKcal, targetProteinG, targetFatG, targetCarbsG, targetFibreG, targetWaterL, targetRateMid,
-        currentWeeklyAvgCals, milestoneRows, metabolism, analyticsByScope, liftSummary, phaseTotalSets
+        currentWeeklyAvgCals, milestoneRows, metabolism, analyticsByScope,
+        pitchOS, pitchAnalyticsByScope, thisWeekPitchSessions, thisWeekPitchMins,
+        liftSummary, phaseTotalSets
       };
     }
 
@@ -2109,6 +2531,20 @@
       const pa = c.analyticsByScope.phase;
 
       document.getElementById('cmdPhasePill').textContent = pName;
+      const pitchPill = document.getElementById('cmdPitchPill');
+      if (pitchPill) {
+        if (!c.pitchOS.connected) {
+          pitchPill.className = 'm3-chip chip-tonal hover:bg-[#2C313C] hover:text-[#E6E9EF] active:scale-[0.97]';
+          pitchPill.textContent = 'Pitch OS · Connect';
+        } else if (c.thisWeekPitchSessions.length > 0) {
+          pitchPill.className = 'm3-chip chip-cyan hover:opacity-90 active:scale-[0.97] num';
+          pitchPill.textContent = `Pitch OS · ${c.thisWeekPitchSessions.length} wk (${c.thisWeekPitchMins}m)`;
+        } else {
+          const pCnt = c.pitchAnalyticsByScope.phase.sessionsCount;
+          pitchPill.className = 'm3-chip chip-cyan hover:opacity-90 active:scale-[0.97] num';
+          pitchPill.textContent = `Pitch OS · ${pCnt} in ${pLbl.toLowerCase()}`;
+        }
+      }
       document.getElementById('heroWeightVal').textContent = f1(c.currentBodyWeight);
 
       // Hero Pace & Net Change — strictly phase-matched, zero Bulk leakage
@@ -2405,6 +2841,7 @@
       if (dailyFilter === 'pre') rows = rows.filter(r => r.date < state.settings.bulkStartDate);
       if (dailyFilter === 'no-weight') rows = rows.filter(r => !isPos(r.weight));
       if (dailyFilter === 'no-nutrition') rows = rows.filter(r => !isPos(r.calories) && !isPos(r.protein) && !isPos(r.carbs));
+      if (dailyFilter === 'pitch') rows = rows.filter(r => computed.pitchOS.byDate.has(r.date));
       if (q) rows = rows.filter(r => r.date.includes(q) || r.day.toLowerCase().includes(q));
 
       document.getElementById('dailyCountBadge').textContent = `${rows.length} rows`;
@@ -2417,7 +2854,12 @@
         }
         return `<tr class="cursor-pointer" onclick="openQuickLogSheet('${r.date}')">
           <td class="sticky-col font-display font-semibold text-[#E6E9EF]">${r.date}</td>
-          <td class="text-[#9AA3B2]">${r.day}</td>
+          <td class="text-[#9AA3B2]">
+            <div>${r.day}</div>
+            ${computed.pitchOS.byDate.has(r.date)
+              ? `<div class="text-[10px] font-semibold text-[#7DD3FC]">${escapeHtml(computed.pitchOS.byDate.get(r.date).map(x => x.shortTag).join(' · '))}</div>`
+              : ''}
+          </td>
           <td class="font-bold text-[#E6E9EF]">${f1(r.weight)}</td>
           <td style="color:var(--accent);">${f2(r.emaWeight)}</td>
           <td class="${dCol}">${fSign(r.dailyChange, 1)}</td>
@@ -2838,6 +3280,9 @@
       // 2) Metabolism & True Daily Burn
       renderMetabolismCard();
 
+      // 2.5) Pitch OS Live Link & Weekly Trends
+      renderPitchOSSection();
+
       // 3) Calories vs Scale Trend
       setCorrView(corrView);
 
@@ -2993,6 +3438,229 @@
           scales: {
             x: { ticks: { color: '#6E7787', font: { size: 11 } }, grid: { display: false } },
             y: { ticks: { color: '#9AA3B2', font: { size: 11 } }, grid: { color: 'rgba(255,255,255,0.05)' } }
+          }
+        }
+      });
+    }
+
+
+    function jumpToPitchOS() {
+      switchTab('analytics');
+      setTimeout(() => {
+        const el = document.getElementById('pitchOsCard');
+        if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }, 60);
+    }
+
+    function setPitchChartView(v) {
+      pitchChartView = v;
+      document.querySelectorAll('.pc-btn').forEach(b => b.classList.toggle('active', b.dataset.pc === v));
+      renderPitchOSChart();
+    }
+
+    function setPitchTableView(v) {
+      pitchTableView = v;
+      document.querySelectorAll('.pt-btn').forEach(b => b.classList.toggle('active', b.dataset.pt === v));
+      document.getElementById('pitchDayTableWrap').classList.toggle('hidden', v !== 'day');
+      document.getElementById('pitchWeekTableWrap').classList.toggle('hidden', v !== 'week');
+    }
+
+    function renderPitchOSSection() {
+      const c = computed, p = c.activePhase, pLbl = phaseTitle(p);
+      const po = c.pitchOS;
+      const pa = c.pitchAnalyticsByScope[analyticsScope] || c.pitchAnalyticsByScope.phase;
+
+      const badge = document.getElementById('pitchLinkBadge');
+      const syncBtn = document.getElementById('pitchSyncBtn');
+      const emptyBox = document.getElementById('pitchOsEmptyBox');
+      const contentBox = document.getElementById('pitchOsContent');
+
+      if (!po.connected) {
+        badge.className = 'm3-chip chip-tonal';
+        badge.textContent = 'Not Detected';
+        syncBtn.classList.remove('hidden');
+        emptyBox.classList.remove('hidden');
+        contentBox.classList.add('hidden');
+        return;
+      }
+
+      badge.className = 'm3-chip chip-emerald';
+      badge.textContent = `Live Linked · ${po.sessions.length} total`;
+      syncBtn.classList.add('hidden');
+      emptyBox.classList.add('hidden');
+      contentBox.classList.remove('hidden');
+
+      // 1) 4 Impact Tiles
+      const hrSub = pa.hrDelta != null
+        ? `${pa.hrDelta > 0 ? '+' : ''}${pa.hrDelta} bpm vs 1st`
+        : (pa.avgHr != null ? 'Baseline HR' : 'Log HR in Pitch OS');
+      const calDiffTxt = pa.calDiffOnPitchDays != null
+        ? `${fSign(pa.calDiffOnPitchDays, 0)} vs other days`
+        : (pa.pitchDayAvgCals != null ? 'Matched food days' : 'Log food on Pitch days');
+      const calValCls = pa.calDiffOnPitchDays == null ? 'text-[#E6E9EF]'
+        : Math.abs(pa.calDiffOnPitchDays) <= 90 ? 'text-[#6EE7B7]'
+        : (p === 'cut' && pa.calDiffOnPitchDays > 90) ? 'text-[#FDA4AF]'
+        : 'text-[#FCD34D]';
+      const nextSub = pa.nonPitchDayNextWtDelta != null
+        ? `vs ${fSign(pa.nonPitchDayNextWtDelta, 2, ' kg')} other days`
+        : 'Morning after Pitch OS';
+
+      const ptiles = [
+        {
+          lbl: analyticsScope === 'phase' ? `${pLbl} Sessions` : 'All Sessions',
+          val: `${pa.sessionsCount}`,
+          valCls: 'text-[#E6E9EF]',
+          sub: `${Math.round(pa.totalWorkMins)}m work · ${pa.activeDaysCount}d`
+        },
+        {
+          lbl: 'Avg Heart Rate',
+          val: pa.avgHr != null ? `${pa.avgHr} bpm` : '--',
+          valCls: pa.hrDelta != null && pa.hrDelta <= -3 ? 'text-[#6EE7B7]' : 'text-[#FDA4AF]',
+          sub: hrSub
+        },
+        {
+          lbl: 'Pitch-Day Intake',
+          val: pa.pitchDayAvgCals != null ? `${f0(pa.pitchDayAvgCals)} kcal` : '--',
+          valCls: calValCls,
+          sub: calDiffTxt
+        },
+        {
+          lbl: 'Next-Day Scale',
+          val: pa.pitchDayNextWtDelta != null ? fSign(pa.pitchDayNextWtDelta, 2, ' kg') : '--',
+          valCls: pa.pitchDayNextWtDelta != null ? getChangeColor(pa.pitchDayNextWtDelta, p, false) : 'text-[#E6E9EF]',
+          sub: nextSub
+        }
+      ];
+
+      document.getElementById('pitchKpiGrid').innerHTML = ptiles.map(k => `
+        <div class="m3-tile">
+          <div class="text-[11px] text-[#9AA3B2]">${k.lbl}</div>
+          <div class="font-display num text-base sm:text-lg font-bold ${k.valCls} mt-1">${k.val}</div>
+          <div class="text-[11px] text-[#6E7787] mt-0.5 num truncate">${k.sub}</div>
+        </div>
+      `).join('');
+
+      // 2) Latest Knee / Readiness Pill
+      const rPill = document.getElementById('pitchReadinessPill');
+      if (po.readiness.length > 0) {
+        const latestR = po.readiness[0];
+        const rCls = latestR.status === 'GREEN' ? 'chip-emerald' : latestR.status === 'AMBER' ? 'chip-amber' : 'chip-rose';
+        rPill.className = `m3-chip ${rCls} !py-0.5 !px-2.5 !text-[11px] num`;
+        rPill.textContent = `Check-In ${latestR.status} · Knee ${latestR.knee}/10`;
+      } else {
+        rPill.className = 'm3-chip chip-tonal !py-0.5 !px-2.5 !text-[11px]';
+        rPill.textContent = `Mode: ${(po.activeMode || 'full').toUpperCase()}`;
+      }
+
+      // 3) Plain-English Weekly & Daily Trend Callouts
+      const tList = document.getElementById('pitchTrendsList');
+      if (!pa.trends.length) {
+        tList.innerHTML = `<div class="text-[#9AA3B2]">No Pitch OS workouts in ${analyticsScope === 'phase' ? pLbl : 'this view'} yet — tap <strong>All Time</strong> above or log your next session in Pitch OS.</div>`;
+      } else {
+        const dotCol = { emerald: '#6EE7B7', cyan: '#7DD3FC', amber: '#FCD34D', rose: '#FDA4AF', tonal: '#9AA3B2' };
+        tList.innerHTML = pa.trends.map(tr => `
+          <div class="flex items-start gap-2">
+            <span class="w-1.5 h-1.5 rounded-full mt-1.5 shrink-0" style="background:${dotCol[tr.tone] || '#9AA3B2'};"></span>
+            <div>${tr.text}</div>
+          </div>
+        `).join('');
+      }
+
+      // 4) Weekly Chart
+      renderPitchOSChart();
+
+      // 5) Matched Day-by-Day Table
+      const dBody = document.getElementById('pitchDayTableBody');
+      if (!pa.matchedDayRows.length) {
+        dBody.innerHTML = `<tr><td colspan="6" class="text-center text-[#6E7787] py-5">No Pitch OS sessions logged in this view yet.</td></tr>`;
+      } else {
+        dBody.innerHTML = pa.matchedDayRows.slice(0, 20).map(r => {
+          const whParts = [];
+          if (r.workMins != null) whParts.push(`${r.workMins}m`);
+          else if (r.durationMins > 0) whParts.push(`${Math.round(r.durationMins)}m`);
+          if (r.avgHr != null) whParts.push(`♥ ${r.avgHr}`);
+          const calCls = r.calVsTarget == null ? 'text-[#6E7787]'
+            : Math.abs(r.calVsTarget) <= 120 ? 'text-[#6EE7B7]'
+            : (p === 'cut' && r.calVsTarget > 120) ? 'text-[#FDA4AF]'
+            : 'text-[#FCD34D]';
+          const nxtCls = r.nextDayDelta == null ? 'text-[#6E7787]' : getChangeColor(r.nextDayDelta, p, false);
+          return `<tr>
+            <td class="sticky-col font-display font-semibold text-[#E6E9EF]">${r.date}</td>
+            <td class="!whitespace-normal min-w-[140px]">
+              <div class="font-display font-semibold text-[#E6E9EF]">${escapeHtml(r.title)}</div>
+              <div class="text-[10.5px] text-[#9AA3B2]">${escapeHtml(r.modeLabel)}</div>
+            </td>
+            <td class="text-[#7DD3FC]">${whParts.length ? whParts.join(' · ') : '--'}</td>
+            <td>
+              <div class="${calCls} font-semibold">${f0(r.dayCals)}</div>
+              ${r.calVsTarget != null ? `<div class="text-[10px] text-[#6E7787]">${fSign(r.calVsTarget, 0)} vs goal</div>` : ''}
+            </td>
+            <td class="text-[#E6E9EF]">${f1(r.dayWeight, ' kg')}</td>
+            <td class="${nxtCls} font-semibold">${fSign(r.nextDayDelta, 2, ' kg')}</td>
+          </tr>`;
+        }).join('');
+      }
+
+      // 6) Matched Week-by-Week Table
+      const wBody = document.getElementById('pitchWeekTableBody');
+      const wkRowsRev = [...pa.matchedWeekRows].reverse();
+      if (!wkRowsRev.length) {
+        wBody.innerHTML = `<tr><td colspan="7" class="text-center text-[#6E7787] py-5">No weekly data in this view yet.</td></tr>`;
+      } else {
+        wBody.innerHTML = wkRowsRev.slice(0, 16).map(w => {
+          const chgCls = getChangeColor(w.weeklyChange, p, false);
+          return `<tr>
+            <td class="sticky-col font-display font-semibold text-[#E6E9EF]">${w.weekStarting}</td>
+            <td class="${w.sessionsCount > 0 ? 'text-[#7DD3FC] font-bold' : 'text-[#6E7787]'}">${w.sessionsCount}</td>
+            <td class="text-[#E6E9EF]">${w.totalMins > 0 ? Math.round(w.totalMins) + 'm' : '--'}</td>
+            <td class="text-[#FDA4AF]">${w.avgHr != null ? w.avgHr + ' bpm' : '--'}</td>
+            <td class="text-[#9AA3B2]">${f0(w.avgDailyCalories)}</td>
+            <td class="${chgCls} font-semibold">${fSign(w.weeklyChange, 2)}</td>
+            <td style="color:var(--accent);">${f0(w.rollingBurn)}</td>
+          </tr>`;
+        }).join('');
+      }
+
+      setPitchTableView(pitchTableView);
+    }
+
+    function renderPitchOSChart() {
+      if (typeof Chart === 'undefined') return;
+      const c = computed, pLbl = phaseTitle(c.activePhase);
+      const pa = c.pitchAnalyticsByScope[analyticsScope] || c.pitchAnalyticsByScope.phase;
+      let pts = pa.matchedWeekRows;
+      if (analyticsScope === 'phase' && pts.length < 2) {
+        pts = c.pitchAnalyticsByScope.all.matchedWeekRows.slice(-8);
+        document.getElementById('pitchChartSub').textContent = `Showing last ${pts.length} wks for context until 2+ ${pLbl.toLowerCase()} wks logged`;
+      } else {
+        document.getElementById('pitchChartSub').textContent = pitchChartView === 'wt'
+          ? 'Weekly Pitch OS minutes (bars) vs. weekly scale change (line)'
+          : 'Weekly Pitch OS minutes (bars) vs. observed daily burn (line)';
+      }
+
+      const accent = getCssVar('--accent') || '#80D8A6';
+      destroyChart('pitchOs');
+      const lineDataset = pitchChartView === 'wt'
+        ? { type: 'line', label: 'Weekly Scale Chg (kg)', data: pts.map(w => w.weeklyChange != null ? +w.weeklyChange.toFixed(2) : null), borderColor: accent, backgroundColor: accent, yAxisID: 'y1', borderWidth: 2.5, pointRadius: 3, tension: 0.3 }
+        : { type: 'line', label: 'Est. Daily Burn (kcal/d)', data: pts.map(w => w.rollingBurn != null ? Math.round(w.rollingBurn) : null), borderColor: accent, backgroundColor: accent, yAxisID: 'y1', borderWidth: 2.5, pointRadius: 3, tension: 0.3 };
+
+      charts.pitchOs = new Chart(document.getElementById('pitchOsChart'), {
+        type: 'bar',
+        data: {
+          labels: pts.map(w => w.weekStarting.slice(5)),
+          datasets: [
+            { type: 'bar', label: 'Pitch OS Mins / Wk', data: pts.map(w => w.totalMins), backgroundColor: 'rgba(125,211,252,0.28)', borderColor: 'rgba(125,211,252,0.75)', borderWidth: 1, yAxisID: 'y', borderRadius: 6 },
+            lineDataset
+          ]
+        },
+        options: {
+          responsive: true, maintainAspectRatio: false,
+          interaction: { mode: 'index', intersect: false },
+          plugins: { legend: { labels: { color: '#9AA3B2', boxWidth: 10, font: { size: 11.5 } } } },
+          scales: {
+            x: { ticks: { color: '#6E7787', font: { size: 11 } }, grid: { display: false } },
+            y: { position: 'left', beginAtZero: true, ticks: { color: '#7DD3FC', font: { size: 11 } }, grid: { color: 'rgba(255,255,255,0.05)' } },
+            y1: { position: 'right', ticks: { color: accent, font: { size: 11 } }, grid: { display: false } }
           }
         }
       });
@@ -3412,6 +4080,19 @@
         </div>
       `).join('') : `<div class="text-[#6E7787]">No phase transitions logged yet.</div>`;
 
+      const po = computed.pitchOS;
+      const pSub = document.getElementById('settingsPitchLinkSub');
+      const pPill = document.getElementById('settingsPitchLinkPill');
+      if (po.connected) {
+        pSub.textContent = `${po.sessions.length} workouts synced · Combined JSON backs up both apps`;
+        pPill.className = 'm3-chip chip-emerald !py-0.5 !px-2.5 !text-[11px]';
+        pPill.textContent = 'Live';
+      } else {
+        pSub.textContent = 'Not found on this browser · Import a combined or Pitch JSON to link';
+        pPill.className = 'm3-chip chip-tonal !py-0.5 !px-2.5 !text-[11px]';
+        pPill.textContent = 'Offline';
+      }
+
       document.getElementById('resetConfirmBox').classList.add('hidden');
       document.getElementById('settingsModal').classList.remove('hidden');
     }
@@ -3652,11 +4333,45 @@
         reader.onload = ev => {
           try {
             const p = JSON.parse(ev.target.result);
-            if (!Array.isArray(p.dailyLogs)) throw new Error('Invalid');
-            state = mergeLoadedState(p);
-            saveState(); renderAll(); closeImportModal();
-            showToast(`Restored backup (${state.dailyLogs.length} days)`);
-          } catch { showToast('Invalid BULK OS JSON file'); }
+            // Case A: Bulk OS backup (standard or combined with Pitch OS)
+            if (Array.isArray(p.dailyLogs)) {
+              state = mergeLoadedState(p);
+              saveState();
+              let pitchRestored = false;
+              const linkedPitch = p.linkedApps && p.linkedApps.pitchOS && p.linkedApps.pitchOS.data;
+              if (linkedPitch && typeof linkedPitch === 'object') {
+                const targetKey = p.linkedApps.pitchOS.storageKey || PITCH_PRIMARY_KEY;
+                try {
+                  localStorage.setItem(targetKey, JSON.stringify(linkedPitch));
+                  pitchRestored = true;
+                } catch (e) {}
+              }
+              renderAll(); closeImportModal();
+              showToast(pitchRestored
+                ? `Restored Bulk OS (${state.dailyLogs.length}d) + Pitch OS!`
+                : `Restored Bulk OS (${state.dailyLogs.length} days)`);
+              return;
+            }
+            // Case B: Pitch OS backup (standalone OR combined Pitch OS backup carrying Bulk OS!)
+            if (Array.isArray(p.history) || p.sections) {
+              const pitchCopy = { ...p };
+              delete pitchCopy.linkedApps;
+              localStorage.setItem(PITCH_PRIMARY_KEY, JSON.stringify(pitchCopy));
+              let bulkRestored = false;
+              const linkedBulk = p.linkedApps && p.linkedApps.bulkOS && p.linkedApps.bulkOS.data;
+              if (linkedBulk && Array.isArray(linkedBulk.dailyLogs)) {
+                state = mergeLoadedState(linkedBulk);
+                saveState();
+                bulkRestored = true;
+              }
+              renderAll(); closeImportModal();
+              showToast(bulkRestored
+                ? `Restored Pitch OS + Bulk OS (${state.dailyLogs.length}d)!`
+                : `Synced Pitch OS (${(p.history || []).length} sessions)`);
+              return;
+            }
+            throw new Error('Invalid');
+          } catch { showToast('Invalid Bulk OS / Pitch OS JSON file'); }
         };
         reader.readAsText(file);
         return;
@@ -3892,7 +4607,24 @@
       a.href = url; a.download = filename; a.click();
       URL.revokeObjectURL(url);
     }
-    function exportJSON() { downloadFile(JSON.stringify(state, null, 2), `bulk-os-backup-${fmtYMD(new Date())}.json`, 'application/json'); showToast('JSON backup exported'); }
+    function exportJSON() {
+      const pitchFound = readPitchOSRaw();
+      const payload = {
+        ...state,
+        linkedApps: {
+          schemaVersion: 1,
+          exportedFrom: 'bulk_os',
+          exportedAt: new Date().toISOString(),
+          pitchOS: pitchFound.connected ? {
+            storageKey: pitchFound.storageKey,
+            sessionsCount: Array.isArray(pitchFound.data.history) ? pitchFound.data.history.length : 0,
+            data: pitchFound.data
+          } : null
+        }
+      };
+      downloadFile(JSON.stringify(payload, null, 2), `bulk-os-combined-backup-${fmtYMD(new Date())}.json`, 'application/json');
+      showToast(pitchFound.connected ? 'Combined Backup exported (Bulk OS + Pitch OS)' : 'Bulk OS JSON backup exported');
+    }
     function exportDailyCSV() {
       const hdr = 'Date,Weight,Calories,Carbs,Protein,Fat,Fibre';
       const lines = computed.daily.map(r => [r.date, r.weight ?? '', r.calories ?? '', r.carbs ?? '', r.protein ?? '', r.fat ?? '', r.fibre ?? ''].join(','));
@@ -3949,6 +4681,17 @@
       document.getElementById('qlDate').value = today;
       document.getElementById('liftDate').value = today;
       renderAll();
+    });
+
+    // Live cross-app refresh when returning from Pitch OS or updating in another tab
+    window.addEventListener('storage', (ev) => {
+      if (PITCH_STORAGE_KEYS.includes(ev.key) || ev.key === STORAGE_KEY) {
+        if (ev.key === STORAGE_KEY) state = loadState();
+        renderAll();
+      }
+    });
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'visible') renderAll();
     });
   </script>
 </body>
